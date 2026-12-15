@@ -30,7 +30,7 @@ jobs:
           from pathlib import Path
           from types import SimpleNamespace
           from unittest.mock import patch
-          from PIL import ImageGrab, ImageStat
+          from PIL import Image, ImageGrab, ImageStat
           import main
 
           root = main.create_root()
@@ -40,8 +40,8 @@ jobs:
           out = Path("demo-frames")
           out.mkdir()
           left = root.winfo_rootx() - 36
-          top = root.winfo_rooty() + 64
-          box = (left, top, left + 472, top + 382)
+          top = root.winfo_rooty() + 8
+          box = (left, top, left + 472, top + 438)
           t0 = time.monotonic()
           for frame in range(84):
               until = t0 + frame / 14
@@ -57,8 +57,13 @@ jobs:
                   assert app.bubble.startswith("Cloud Focus: "), app.bubble
               root.update()
               with ImageGrab.grab(bbox=box, xdisplay=os.environ["DISPLAY"]) as image:
-                  assert max(ImageStat.Stat(image).stddev) > 10
-                  image.convert("RGB").save(out / f"{frame:03}.png")
+                  mask = Image.new("L", image.size)
+                  hit = app.hit_mask.point(lambda v: 255 if v else 0)
+                  mask.paste(hit, (root.winfo_rootx() - box[0], root.winfo_rooty() - box[1]))
+                  clean = Image.new("RGB", image.size, "#19293a")
+                  clean.paste(image.convert("RGB"), (0, 0), mask)
+                  assert max(ImageStat.Stat(clean).stddev) > 10
+                  clean.save(out / f"{frame:03}.png")
           app.quit()
           PY
           xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' python capture-demo.py
