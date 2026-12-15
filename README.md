@@ -2,6 +2,10 @@
 
 A small desktop companion with a banana in his hand. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
 
+![Blip 2.0 Draw room showing a cloud and star made with Banana Ink](docs/blip-next-preview.png)
+
+*Actual Blip 2.0 Alpha capture from the Linux GUI test.*
+
 | Room | Try it |
 | --- | --- |
 | **Home** | Perch, roam, or follow the nearby cursor. Drag Blip to reposition him. Cloud Focus keeps him still for 5 or 25 minutes. |
