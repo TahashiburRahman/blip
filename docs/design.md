@@ -4,8 +4,8 @@ Blip’s art and implementation are original. The inspiration is visible public 
 
 | Inspiration | Blip 2.0 interpretation |
 | --- | --- |
-| Clippy | A hint button that explains the current Blip room when requested; no monitoring other apps. |
-| Microsoft Agent's Genie, Merlin, Peedy and Robby | A small character whose pose responds to its activity, with a separate panel for dialogue. |
+| Clippy | On-demand tools inside Blip’s speech bubble; no monitoring other apps. |
+| Microsoft Agent's Genie, Merlin, Peedy and Robby | A small character whose pose responds to its activity, with a speech bubble for dialogue. |
 | Akinator | A deterministic local guessing game. The next binary question is the one that best divides the remaining candidates. This is not a claim about Akinator’s private algorithm. |
 | eSheep | A desktop companion can perch and wander without opening a modal. |
 | Oneko | Explicit opt-in cursor following in the pet's lane. |
@@ -17,6 +17,10 @@ Security boundaries: search is user initiated, outbound redirect following is di
 
 The new feature set doesn't establish that 2.0 is faster or that its answers are better than the stable release. That requires a same-device benchmark and a named local model.
 
-## Alpha.4 motion and art contract
+## Alpha.6 widget contract
 
-Keep the original circlet, red scarf, staff and blue cloud. The opposite hand holds the banana; the drawing pose lifts it. Keep startup mascot-only, with no options cloud until the mascot is clicked. Focus, reduced motion and dragging stop roaming. When roaming, use monotonic time, bounded updates and eased edge turns rather than pixels per callback. Body lean, cloth lag and cloud bob are separate, bounded pose channels. The animation preview is captured from the live Linux test canvas. The Windows packaged startup smoke test is separate from on-device tray and display scaling checks.
+- The mascot alone is visible on launch. Clicking it toggles a borderless cloud.
+- Guess, Draw, Ask and Focus replace the contents of the same cloud. Back restores the compact menu. Close hides the cloud without quitting the mascot.
+- Wukong art, the banana, roaming and the Windows tray stay unchanged.
+- Search and Research stay inside Blip; sources can be copied without automatically opening a browser.
+- The shipping target is Windows 10/11 x64; Linux/Xvfb is a rendering cross-check.

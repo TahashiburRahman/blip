@@ -103,9 +103,13 @@ class ShapeAdapter:
         self.xshape = None
         self.configured = False
 
-    def reset(self):
+    def reset(self, size=None):
         self.canvas.delete("all")
-        self.mask.paste(0, (0, 0, *self.mask.size))
+        if size is not None and size != self.mask.size:
+            self.mask = Image.new("L", size)
+            self.ink = ImageDraw.Draw(self.mask)
+        else:
+            self.mask.paste(0, (0, 0, *self.mask.size))
 
     def _coords(self, coords):
         def flatten(values):

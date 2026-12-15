@@ -5,11 +5,9 @@ import os
 import sys
 import time
 import tkinter as tk
-import webbrowser
 from http.client import HTTPException
 from queue import Empty, SimpleQueue
 from threading import Thread
-from urllib.parse import urlencode
 
 from .art import PET_SIZE, keeper, rounded_contour
 from .engine import QUESTIONS, Focus, Guess, ask_local, clean_query, wiki_search
@@ -17,14 +15,16 @@ from .motion import Motion
 from .native import ShapeAdapter
 from .tray import start_windows_tray
 
-VERSION = "2.0.0-alpha.5"
-BG, PANEL, INK, MUTED = "#11172a", "#1d2740", "#fff4d9", "#b6c5dc"
-GOLD, JADE, LILAC = "#ffca74", "#97dbc1", "#d5b9fc"
-HINTS = {
-    "Home": "Click Blip to toggle his cloud. Drag him to move; right-click for quick actions.",
-    "Guess": "Think of an animal, creature, machine, or object. Choose Not sure when a question does not fit.",
-    "Draw": "Drag with the banana, or let Blip draw a cloud for you. Drawings stay in this session.",
-    "Ask": "Ask sends your prompt only to the local Ollama service. Search and Research send the query to Wikipedia.",
+VERSION = "2.0.0-alpha.6"
+BG, PANEL, INK, MUTED = "#fff9ea", "#fff9ea", "#34253e", "#64566a"
+GOLD, JADE, LILAC = "#85592a", "#375d54", "#9275be"
+MENU_SIZE = (244, 135)
+ROOM_HEIGHTS = {"Home": 288, "Guess": 273, "Draw": 368, "Ask": 365}
+ROOM_TITLES = {
+    "Home": "Cloud Focus",
+    "Guess": "Guess",
+    "Draw": "Banana ink",
+    "Ask": "Ask",
 }
 DOODLES = (
     (
@@ -62,11 +62,11 @@ DOODLES = (
 class App:
     def __init__(self, root, quiet=False):
         self.root = root
-        self.root.withdraw()  # Launch the pet, not the optional tool window.
+        self.root.withdraw()  # Tk owner stays hidden for the entire session.
         self.focus = Focus()
         self.motion = Motion()
         self.guess = Guess()
-        self.room, self.mode = "Home", "Roam"
+        self.room, self.mode = None, "Roam"
         self.quiet = quiet
         self.closed, self.busy = False, False
         self.drag, self.manual_stroke = None, None
@@ -79,32 +79,9 @@ class App:
         self.ink_items = {}
         self.draw_generation = 0
         self.status = tk.StringVar(value="Ready")
-        self.root.title("Blip • The Cloud Room")
-        self.root.configure(bg=BG)
-        self.root.geometry("520x490")
-        self.root.minsize(450, 465)
-        self.root.protocol("WM_DELETE_WINDOW", self.hide_tools)
-
-        header = tk.Frame(root, bg=BG, padx=20, pady=12)
-        header.pack(fill="x")
-        self.label(header, "B L I P    /    2 . 0", size=10, fg=GOLD, bold=True).pack(
-            anchor="w"
-        )
-        self.label(header, "The Cloud Room", size=23, bold=True).pack(anchor="w")
-        self.label(header, "", variable=self.status, fg=MUTED).pack(anchor="w")
-        nav = tk.Frame(root, bg=BG, padx=16)
-        nav.pack(fill="x")
-        self.tabs = {}
-        for room in HINTS:
-            btn = self.button(nav, room, lambda name=room: self.open_room(name))
-            btn.pack(side="left", fill="x", expand=True, padx=4)
-            self.tabs[room] = btn
-        self.content = tk.Frame(root, bg=PANEL, padx=16, pady=12)
-        self.content.pack(fill="both", expand=True, padx=20, pady=(12, 8))
-        footer = tk.Frame(root, bg=BG, padx=20)
-        footer.pack(fill="x", pady=(0, 10))
-        self.button(footer, "Need a hint?", self.show_hint).pack(side="left")
-        self.button(footer, "Quit", self.quit).pack(side="right")
+        self.query = tk.StringVar()
+        self.root.title("Blip background")
+        self.root.protocol("WM_DELETE_WINDOW", self.hide_cloud)
 
         self.pet = tk.Toplevel(root)
         self.pet.withdraw()
@@ -128,7 +105,7 @@ class App:
         self.pet_canvas.bind("<ButtonRelease-1>", self.pet_release)
         self.pet_canvas.bind("<Button-3>", self.pet_menu)
         self.menu = tk.Menu(self.pet, tearoff=False)
-        self.menu.add_command(label="Open tools", command=self.reveal)
+        self.menu.add_command(label="Show cloud", command=self.show_cloud)
         for room in ("Guess", "Draw", "Ask"):
             self.menu.add_command(
                 label=room, command=lambda name=room: self.reveal_room(name)
@@ -140,7 +117,7 @@ class App:
             )
         self.menu.add_separator()
         self.menu.add_command(
-            label="Cloud Focus • 25m", command=lambda: self.start_focus(25)
+            label="Cloud Focus", command=lambda: self.reveal_room("Home")
         )
         self.menu.add_command(label="Quit Blip", command=self.quit)
         self.cloud_open = False
@@ -149,13 +126,12 @@ class App:
         keeper(self.pet_shape)
         self.pet_shape.apply(self.pet)
         self.pet.deiconify()
-        self.open_room("Home")
         if sys.platform == "win32":
             self.tray = start_windows_tray(self.tray_events)
         self.tick()
 
     def label(
-        self, parent, text, *, size=10, fg=INK, bold=False, variable=None, wrap=420
+        self, parent, text, *, size=10, fg=INK, bold=False, variable=None, wrap=350
     ):
         return tk.Label(
             parent,
@@ -174,13 +150,13 @@ class App:
             parent,
             text=text,
             command=callback,
-            bg="#344362",
+            bg="#ede2cc",
             fg=INK,
-            activebackground=JADE,
-            activeforeground=BG,
+            activebackground="#d5e6d9",
+            activeforeground=INK,
             relief="flat",
             padx=9,
-            pady=5,
+            pady=4,
             borderwidth=0,
             highlightthickness=1,
             highlightbackground=parent.cget("bg"),
@@ -202,13 +178,38 @@ class App:
         cloud.title("Blip cloud options")
         cloud.overrideredirect(True)
         cloud.attributes("-topmost", True)
-        paper = "#fffaf0"
-        surface = tk.Canvas(
+        cloud.protocol("WM_DELETE_WINDOW", self.hide_cloud)
+        surface = self.cloud_surface = tk.Canvas(
             cloud, width=244, height=135, bg=transparent_bg, highlightthickness=0
         )
-        surface.pack()
-        self.cloud_shape = ShapeAdapter(surface, 244, 135)
+        surface.pack(fill="both", expand=True)
+        self.cloud_shape = ShapeAdapter(surface, *MENU_SIZE)
+        self.cloud_actions = {}
+        self.detail = None
+        self.cloud_size = MENU_SIZE
         cloud.bind("<Map>", self.on_cloud_map)
+        cloud.bind("<Escape>", lambda _event: self.hide_cloud())
+        self.paint_menu()
+
+    def paint_outline(self, outline):
+        pts = rounded_contour(outline)
+        self.cloud_shape.create_polygon(
+            *[v for x, y in pts for v in (x, y + 3)], fill="#accbdc"
+        )
+        self.cloud_shape.create_polygon(*[v for x, y in pts for v in (x, y)], fill=BG)
+
+    def reset_cloud_surface(self, size):
+        for child in self.cloud_surface.winfo_children():
+            child.destroy()
+        self.cloud_actions = {}
+        self.detail = None
+        self.cloud_size = size
+        self.cloud_surface.configure(width=size[0], height=size[1])
+        self.cloud_shape.reset(size)
+
+    def paint_menu(self):
+        self.reset_cloud_surface(MENU_SIZE)
+        surface = self.cloud_surface
         outline = [
             (17, 94),
             (5, 84),
@@ -232,13 +233,7 @@ class App:
             (110, 107),
             (33, 107),
         ]
-        pts = rounded_contour(outline)
-        self.cloud_shape.create_polygon(
-            *[value for x, y in pts for value in (x, y + 3)], fill="#accbdc"
-        )
-        self.cloud_shape.create_polygon(
-            *[value for x, y in pts for value in (x, y)], fill=paper
-        )
+        self.paint_outline(outline)
         surface.create_text(
             122,
             24,
@@ -246,12 +241,11 @@ class App:
             fill="#50435d",
             font=("TkDefaultFont", 9, "bold"),
         )
-        self.cloud_actions = {}
         actions = (
             ("Ask", lambda: self.reveal_room("Ask")),
             ("Guess", lambda: self.reveal_room("Guess")),
             ("Draw", lambda: self.reveal_room("Draw")),
-            ("Focus 25m", self.cloud_focus),
+            ("Focus", lambda: self.reveal_room("Home")),
         )
         for index, (label, command) in enumerate(actions):
             btn = tk.Button(
@@ -260,12 +254,12 @@ class App:
                 command=command,
                 bg="#eee6d6",
                 fg=BG,
-                activebackground=JADE,
-                activeforeground=BG,
+                activebackground="#d5e6d9",
+                activeforeground=INK,
                 relief="flat",
                 takefocus=True,
                 highlightthickness=1,
-                highlightbackground=paper,
+                highlightbackground=BG,
                 highlightcolor="#80619f",
             )
             surface.create_window(
@@ -276,71 +270,109 @@ class App:
                 window=btn,
             )
             self.cloud_actions[label] = btn
-        cloud.bind("<Escape>", lambda _event: self.hide_cloud())
 
-    def place_cloud(self):
-        x, y = self.last_xy
-        screen = self.pet.winfo_screenwidth()
-        left = max(0, min(max(0, screen - 244), x + (self.pet_size[0] - 244) // 2))
-        self.cloud.geometry(f"244x135+{left}+{max(0, y - 134)}")
-
-    def show_cloud(self):
-        self.cloud_open = True
+    def refresh_cloud(self):
         self.place_pet(*self.last_xy)
         self.place_cloud()
         self.cloud_shape.apply(self.cloud)
+
+    def place_cloud(self):
+        x, y = self.last_xy
+        width, height = self.cloud_size
+        screen = self.pet.winfo_screenwidth()
+        left = max(0, min(max(0, screen - width), x + (self.pet_size[0] - width) // 2))
+        self.cloud.geometry(f"{width}x{height}+{left}+{max(0, y - height + 1)}")
+
+    def show_cloud(self):
+        if not self.cloud_open:
+            self.cloud_open = True
+            self.room = None
+            self.paint_menu()
+        self.refresh_cloud()
         self.cloud.deiconify()
         self.cloud.lift()
 
     def hide_cloud(self):
+        self.manual_stroke = None
         self.cloud_open = False
         self.cloud.withdraw()
 
-    def cloud_focus(self):
-        self.hide_cloud()
-        self.start_focus(25)
-
-    def reveal(self):
-        self.hide_cloud()
-        self.root.deiconify()
-        self.root.lift()
-
-    def hide_tools(self):
+    def back_to_cloud(self):
         self.manual_stroke = None
-        self.root.withdraw()
+        self.room = None
+        self.paint_menu()
+        self.refresh_cloud()
+        self.cloud.focus_set()
 
     def reveal_room(self, name):
+        self.show_cloud()
         self.open_room(name)
-        self.reveal()
+        if name == "Ask":
+            self.query_entry.focus_force()
+        else:
+            self.cloud.focus_set()
 
-    def show_hint(self):
-        self.status.set(HINTS[self.room])
+    def paint_detail(self, name):
+        # A tool page grows the same silhouette, never a second Toplevel.
+        width = min(438, self.pet.winfo_screenwidth())
+        height = ROOM_HEIGHTS[name]
+        self.reset_cloud_surface((width, height))
+        mid = width // 2
+        shape = [
+            (21, height - 32),
+            (5, height - 49),
+            (5, 42),
+            (11, 25),
+            (28, 14),
+            (55, 9),
+            (mid - 32, 4),
+            (mid + 44, 7),
+            (width - 49, 8),
+            (width - 24, 13),
+            (width - 9, 25),
+            (width - 5, 46),
+            (width - 5, height - 50),
+            (width - 17, height - 34),
+            (width - 35, height - 29),
+            (mid + 16, height - 29),
+            (mid - 4, height - 7),
+            (mid - 12, height - 29),
+            (35, height - 29),
+        ]
+        self.paint_outline(shape)
+        self.detail = tk.Frame(self.cloud_surface, bg=BG)
+        self.detail.place(x=19, y=25, width=width - 38, height=height - 65)
+        header = tk.Frame(self.detail, bg=BG)
+        header.pack(fill="x", pady=(0, 13))
+        self.button(header, "‹ All tools", self.back_to_cloud).pack(side="left")
+        self.label(header, ROOM_TITLES[name], size=12, bold=True).pack(
+            side="left", padx=11
+        )
+        self.button(header, "Close", self.hide_cloud).pack(side="right")
+        self.content = tk.Frame(self.detail, bg=PANEL)
+        self.content.pack(fill="both", expand=True)
+        self.refresh_cloud()
 
     def open_room(self, name):
-        if not self.closed:
-            self.manual_stroke = None
-            self.room = name
-            for room, tab in self.tabs.items():
-                tab.configure(
-                    bg=JADE if name == room else "#344362",
-                    fg=BG if name == room else INK,
-                )
-            for child in self.content.winfo_children():
-                child.destroy()
-            self.label(self.content, name.upper(), size=11, fg=GOLD, bold=True).pack(
-                anchor="w", pady=(0, 8)
-            )
-            getattr(self, "room_" + name.lower())()
+        if self.closed:
+            return
+        self.manual_stroke = None
+        if self.detail is None or name != self.room:
+            self.paint_detail(name)
+        self.room = name
+        for child in self.content.winfo_children():
+            child.destroy()
+        getattr(self, "room_" + name.lower())()
 
     def room_home(self):
         self.label(
-            self.content, "A quiet companion, not a pop-up.", size=15, bold=True
+            self.content, "", variable=self.status, size=14, fg=JADE, bold=True
         ).pack(anchor="w")
         self.label(
             self.content,
-            "Choose how Blip moves. Focus keeps him still without changing this choice.",
+            "Keep Blip still while you focus, or choose how he moves.",
             fg=MUTED,
-        ).pack(anchor="w", pady=(4, 12))
+        ).pack(anchor="w", pady=(2, 10))
         row = tk.Frame(self.content, bg=PANEL)
         row.pack(fill="x", pady=(0, 8))
         for mode in ("Perch", "Roam", "Follow cursor"):
@@ -379,7 +411,6 @@ class App:
         self.status.set("Focus stopped.")
 
     def room_guess(self):
-        self.label(self.content, "Guessing grove", size=15, bold=True).pack(anchor="w")
         self.label(
             self.content,
             "A local game with 18 animals, creatures and objects.",
@@ -438,7 +469,6 @@ class App:
             self.update_stroke(index)
 
     def room_draw(self):
-        self.label(self.content, "Banana ink", size=15, bold=True).pack(anchor="w")
         self.label(
             self.content,
             "Drag to draw, or watch Blip doodle with his banana.",
@@ -447,9 +477,9 @@ class App:
         self.paper = tk.Canvas(
             self.content,
             height=180,
-            bg="#101a2b",
+            bg="#f2ead9",
             highlightthickness=1,
-            highlightbackground="#415773",
+            highlightbackground="#cdbda5",
         )
         self.paper.pack(fill="both", expand=True, pady=8)
         self.paper.bind("<ButtonPress-1>", self.ink_start)
@@ -468,7 +498,7 @@ class App:
         if self.draw_phase or len(self.paths) >= 64:
             return
         self.manual_stroke = len(self.paths)
-        self.paths.append(([(event.x, event.y)], GOLD))
+        self.paths.append(([(event.x, event.y)], "#916229"))
 
     def ink_move(self, event):
         if self.manual_stroke is not None:
@@ -490,11 +520,11 @@ class App:
         if self.closed or not self.draw_phase or generation != self.draw_generation:
             return
         if not index:
-            self.paths.append(([], GOLD if not path else LILAC))
+            self.paths.append(([], "#916229" if not path else LILAC))
         self.paths[-1][0].append(
             (DOODLES[path][index][0], DOODLES[path][index][1] - 30)
         )
-        if self.room == "Draw":
+        if self.room == "Draw" and self.detail is not None:
             self.update_stroke(len(self.paths) - 1)
         index += 1
         if index == len(DOODLES[path]):
@@ -523,15 +553,16 @@ class App:
 
     def room_ask(self):
         self.label(
-            self.content, "Ask locally, or look things up", size=14, bold=True
-        ).pack(anchor="w")
-        self.label(
             self.content,
-            "Search uses Wikipedia. Research sends your query there, then uses an installed Ollama model.",
+            "Search Wikipedia, or ask your local Ollama model.",
             fg=MUTED,
-        ).pack(anchor="w", pady=(3, 7))
+        ).pack(anchor="w", pady=(0, 5))
         self.query_entry = tk.Entry(
-            self.content, bg="#101a2b", fg=INK, insertbackground=INK
+            self.content,
+            textvariable=self.query,
+            bg="#f2ead9",
+            fg=INK,
+            insertbackground=INK,
         )
         self.query_entry.pack(fill="x", ipady=4)
         row = tk.Frame(self.content, bg=PANEL)
@@ -541,14 +572,13 @@ class App:
             ("Ask local", "local"),
             ("Search", "search"),
             ("Research", "research"),
-            ("Open web", "browser"),
         ):
             b = self.button(row, label, lambda action=kind: self.request(action))
             b.pack(side="left", padx=(0, 5))
             self.request_buttons.append(b)
         self.out = tk.Text(
             self.content,
-            bg="#101a2b",
+            bg="#f2ead9",
             fg=INK,
             wrap="word",
             height=5,
@@ -583,9 +613,6 @@ class App:
         except ValueError as error:
             self.show_response(str(error), [])
             return
-        if kind == "browser":
-            webbrowser.open("https://duckduckgo.com/?" + urlencode({"q": query}))
-            return
         self.set_busy(True)
         self.show_response("Working…", [])
         Thread(
@@ -603,7 +630,7 @@ class App:
             if kind == "local":
                 answer = ask_local(model, query)
             elif not results:
-                answer = "No Wikipedia matches. Try different words or Open web."
+                answer = "No Wikipedia matches. Try different words."
             elif kind == "search":
                 answer = "\n\n".join(
                     f"[{i}] {title}\n{excerpt}"
@@ -628,24 +655,33 @@ class App:
 
     def show_response(self, text, results):
         self.last_response = (text, results)
-        if self.room != "Ask":
+        if self.room != "Ask" or self.detail is None:
             return
         self.out.configure(state="normal")
         self.out.delete("1.0", "end")
+        if results:
+            text += "\n\nSOURCES\n" + "\n".join(
+                f"[{i}] {url}" for i, (_, _, url) in enumerate(results, 1)
+            )
         self.out.insert("1.0", text)
         self.out.configure(state="disabled")
         for old in self.sources.winfo_children():
             old.destroy()
         for i, (title, _, url) in enumerate(results, 1):
             self.button(
-                self.sources, f"Source {i}", lambda link=url: webbrowser.open(link)
-            ).pack(side="left", padx=(0, 5), pady=3)
+                self.sources, f"Copy link {i}", lambda link=url: self.copy_link(link)
+            ).pack(side="left", padx=(0, 4), pady=3)
+
+    def copy_link(self, link):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(link)
 
     def place_pet(self, x, y):
         w, h = self.pet_size
         bounds = self.pet.winfo_screenwidth(), self.pet.winfo_screenheight()
         x = max(0, min(max(0, bounds[0] - w), int(x)))
-        floor = 134 if self.cloud_open and bounds[1] >= h + 134 else 0
+        cloud_height = self.cloud_size[1] - 1
+        floor = cloud_height if self.cloud_open and bounds[1] >= h + cloud_height else 0
         y = max(floor, min(max(0, bounds[1] - h), int(y)))
         if (x, y) != self.last_xy:
             self.last_xy = (x, y)

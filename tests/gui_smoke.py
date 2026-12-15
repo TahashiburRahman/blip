@@ -55,7 +55,7 @@ def record_turn(app, filename):
 def stress_drawing(root, app):
     from types import SimpleNamespace
 
-    app.open_room("Draw")
+    app.reveal_room("Draw")
     root.update()
     app.clear_draw()
     elapsed_start = time.monotonic()
@@ -83,6 +83,23 @@ def stress_drawing(root, app):
     print(
         f"PASS: 64 strokes / 32,000 retained points in {elapsed:.2f}s; 20 room switches."
     )
+
+
+def assert_in_cloud(root, app, cloud):
+    assert cloud is app.cloud and cloud.winfo_ismapped() and app.pet.winfo_ismapped()
+    assert root.state() == "withdrawn" and not root.winfo_ismapped()
+    assert cloud.winfo_rooty() < app.pet.winfo_rooty()
+    if app.detail is not None:
+        assert app.detail.winfo_ismapped()
+        assert app.detail.winfo_reqheight() <= app.detail.winfo_height(), (
+            app.room,
+            app.detail.winfo_reqheight(),
+            app.detail.winfo_height(),
+        )
+    assert set(w for w in root.winfo_children() if isinstance(w, tk.Toplevel)) == {
+        app.pet,
+        cloud,
+    }
 
 
 def run():
@@ -120,29 +137,29 @@ def run():
         app.pet_canvas.event_generate("<ButtonRelease-1>", x=78, y=65)
         root.update()
         assert bool(app.cloud.winfo_ismapped()) == shown and not root.winfo_ismapped()
+    cloud = app.cloud
     app.cloud_actions["Draw"].invoke()
     root.update()
-    assert (
-        root.winfo_ismapped()
-        and app.pet.winfo_ismapped()
-        and not app.cloud.winfo_ismapped()
-    )
     assert app.room == "Draw"
-    root.withdraw()
+    assert_in_cloud(root, app, cloud)
+    assert app.cloud.winfo_width() > 244
+    app.back_to_cloud()
     root.update()
-    assert not root.winfo_ismapped() and app.pet.winfo_ismapped()
-    app.reveal()
+    assert_in_cloud(root, app, cloud)
+    assert app.cloud.winfo_width() == 244
+    app.cloud_actions["Guess"].invoke()
     root.update()
-    assert root.winfo_ismapped()
-
-    app.open_room("Guess")
+    assert_in_cloud(root, app, cloud)
+    assert app.room == "Guess"
     card = "a dragon"
     while app.guess.question:
         app.answer(app.guess.question in CREATURES[card])
     assert app.guess.left == [card]
 
-    app.open_room("Draw")
+    app.back_to_cloud()
+    app.cloud_actions["Draw"].invoke()
     root.update()
+    assert_in_cloud(root, app, cloud)
     app.draw_for_me()
     end = time.monotonic() + 3
     while app.draw_phase and time.monotonic() < end:
@@ -153,19 +170,31 @@ def run():
     if len(sys.argv) > 1:
         from PIL import ImageGrab
 
-        left, top = root.winfo_rootx(), root.winfo_rooty()
-        with ImageGrab.grab(
-            bbox=(left, top, left + root.winfo_width(), top + root.winfo_height())
-        ) as im:
+        left = min(cloud.winfo_rootx(), app.pet.winfo_rootx())
+        top = cloud.winfo_rooty()
+        right = max(
+            cloud.winfo_rootx() + cloud.winfo_width(),
+            app.pet.winfo_rootx() + app.pet.winfo_width(),
+        )
+        bottom = app.pet.winfo_rooty() + app.pet.winfo_height()
+        with ImageGrab.grab(bbox=(left, top, right, bottom)) as im:
             im.save(Path(sys.argv[1]))
 
     stress_drawing(root, app)
+    app.back_to_cloud()
+    app.cloud_actions["Focus"].invoke()
+    root.update()
+    assert_in_cloud(root, app, cloud)
+    assert app.room == "Home"
     app.start_focus(5)
     assert app.focus.remaining() > 290
     app.stop_focus()
     assert app.focus.remaining() is None
 
-    app.open_room("Ask")
+    app.back_to_cloud()
+    app.cloud_actions["Ask"].invoke()
+    root.update()
+    assert_in_cloud(root, app, cloud)
     app.query_entry.insert(0, "Cloud")
     with patch(
         "blip_next.app.wiki_search",
@@ -179,6 +208,26 @@ def run():
             root.update()
             time.sleep(0.01)
     assert not app.busy and "Water droplets" in app.out.get("1.0", "end")
+    assert "https://en.wikipedia.org/?curid=31" in app.out.get("1.0", "end")
+    app.sources.winfo_children()[0].invoke()
+    assert root.clipboard_get() == "https://en.wikipedia.org/?curid=31"
+    assert all(button.cget("text") != "Open web" for button in app.request_buttons)
+    app.back_to_cloud()
+    app.cloud_actions["Ask"].invoke()
+    root.update()
+    assert app.query_entry.get() == "Cloud"
+    assert "Water droplets" in app.out.get("1.0", "end")
+    assert_in_cloud(root, app, cloud)
+    for _ in range(12):
+        app.hide_cloud()
+        root.update()
+        assert not cloud.winfo_ismapped() and not root.winfo_ismapped()
+        app.show_cloud()
+        root.update()
+        assert_in_cloud(root, app, cloud)
+    print(
+        "PASS: all tools stay inside the same shaped cloud, with Back, Close, and copyable sources."
+    )
     if len(sys.argv) > 3:
         record_turn(app, Path(sys.argv[3]))
     assert not errors, errors

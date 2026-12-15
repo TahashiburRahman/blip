@@ -58,6 +58,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Windows'
         with:
-          name: Blip-2.0-alpha.5-Windows-x64
+          name: Blip-2.0-alpha.6-Windows-x64
           path: dist/BlipNext/
           retention-days: 7

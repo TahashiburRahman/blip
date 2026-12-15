@@ -1,6 +1,6 @@
-# Blip 2.0 Alpha.5: The Cloud Room
+# Blip 2.0 Alpha.6: The Cloud Room
 
-The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue cloud, plus a banana for drawing. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. Alpha.5 targets **Windows 10 and 11 (x64)**. It is a preview, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
+The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue cloud, plus a banana for drawing. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. Every tool stays inside that same cloud. No dashboard or separate tool window opens. Alpha.6 targets **Windows 10 and 11 (x64)**. It is a preview, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
 
 ![Blip on the desktop with the options cloud above his head](docs/blip-mascot.png)
 
@@ -10,20 +10,20 @@ The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue
 
 Gold stitching, a jade clasp, staff rings and cloud highlights retain the original Wukong silhouette. Blip accelerates and brakes instead of snapping direction; the scarf follows a fraction later. The banana stays visible and lifts when he draws.
 
-[Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [See the optional drawing room](docs/blip-next-preview.png)
+[Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [See the cloud design](docs/design.md)
 
 | Room | Try it |
 | --- | --- |
-| **Home** | Perch, roam, or follow the nearby cursor. Drag Blip to reposition him. Cloud Focus keeps him still for 5 or 25 minutes. |
+| **Focus** | Perch, roam, or follow the nearby cursor. Drag Blip to reposition him. Cloud Focus keeps him still for 5 or 25 minutes. |
 | **Guess** | Think of an animal, creature, machine, or object from the 18-answer local deck. Blip asks up to 8 questions; **Not sure** is a valid response. |
 | **Draw** | Drag to sketch, or choose **Blip, draw!** to see him doodle a cloud and star with his banana. Undo or clear works locally. |
-| **Ask** | **Ask local** uses an installed Ollama model. **Search** lists linked Wikipedia snippets. **Research** combines those snippets with an Ollama answer. **Open web** starts a broader search in your browser. |
+| **Ask** | **Ask local** uses an installed Ollama model. **Search** lists linked Wikipedia snippets. **Research** combines those snippets with an Ollama answer. Source links can be copied without leaving the cloud. |
 
 ## Quick start
 
 Open the [alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2), select a passing run, and download the **Windows x64** ZIP (GitHub sign-in required). Extract the whole ZIP, then run `BlipNext.exe` with `_internal` beside it. Alpha builds are unsigned.
 
-Click Blip for his options, right-click for the context menu, or choose **Close Blip** in the Windows system tray. The tool window opens only after you choose a tool.
+Click Blip for his options, right-click for the context menu, or choose **Close Blip** in the Windows system tray. Use **‹ All tools** to return to the four choices, or **Close** / `Esc` to tuck the bubble away.
 
 For source development with Python 3.10+ and Tk:
 
@@ -44,11 +44,11 @@ $env:BLIP_LOCAL_MODEL = "your-installed-model"
 python -m blip_next.app
 ```
 
-**Search** and **Research** send the query to English Wikipedia only after you click the button. **Open web** sends the query to DuckDuckGo in your browser. Local inference uses loopback, not a cloud API key; Ollama's own configuration is separate. Model answers can be wrong. Source buttons open the corresponding Wikipedia pages. Nothing is searched in the background, and the app does not read other windows, messages, or files.
+**Search** and **Research** send the query to English Wikipedia only after you click the button. Local inference uses loopback, not a cloud API key; Ollama's own configuration is separate. Model answers can be wrong. Source buttons copy Wikipedia links. Nothing is searched in the background, and the app does not read other windows, messages, or files.
 
-## Alpha.5 release checks
+## Release checks
 
-Alpha.5 fixes a stuck Ask panel after an interrupted provider response and reduces drawing lag by updating only the current stroke. Automated checks cover 100,000 simulated movement frames, the 32,000-point sketch limit, provider response limits, and Windows packaged startup/shutdown. The [Actions run](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) shows the result for each build. Automated Windows runners do not replace hands-on Windows 10/11 testing.
+Alpha.6 keeps all tools inside the mascot’s cloud. It includes the Alpha.5 fixes for a stuck Ask panel after an interrupted provider response and heavy-sketch lag. Automated checks cover 100,000 simulated movement frames, the 32,000-point sketch limit, provider response limits, and Windows packaged startup/shutdown. The [Actions run](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) shows the result for each build. Automated Windows runners do not replace hands-on Windows 10/11 testing.
 
 
 
