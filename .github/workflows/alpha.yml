@@ -2,6 +2,7 @@ name: Blip 2.0 alpha checks
 on:
   push:
     branches: [redesign/blip-2]
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,6 +49,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Windows'
         with:
-          name: Blip-2.0-alpha.2-Windows-x64
+          name: Blip-2.0-alpha.3-Windows-x64
           path: dist/BlipNext/
           retention-days: 7

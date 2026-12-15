@@ -162,3 +162,29 @@ class TrayCloseTests(TestCase):
         self.assertIs(app.tray.visible, False)
         app.tray.stop.assert_called_once_with()
         app.root.destroy.assert_called_once_with()
+
+
+class ClassicArtTests(TestCase):
+    def test_original_palette_and_banana_fit_the_shaped_mascot(self):
+        from blip_next.art import PET_SIZE, keeper
+        from blip_next.native import ShapeAdapter
+
+        colors = set()
+        fake = Mock()
+
+        def record(*args, **kwargs):
+            colors.add(kwargs.get("fill"))
+
+        fake.create_oval.side_effect = fake.create_polygon.side_effect = record
+        fake.create_line.side_effect = record
+        painter = ShapeAdapter(fake, *PET_SIZE)
+        keeper(painter)
+        self.assertTrue({"#f6c65a", "#d94d4e", "#eaf7ff", "#ffcf59"} <= colors)
+        margin = painter.mask.getbbox()
+        self.assertTrue(0 < margin[0] < margin[2] < PET_SIZE[0])
+        self.assertTrue(0 < margin[1] < margin[3] < PET_SIZE[1])
+        self.assertEqual(painter.mask.getpixel((0, 0)), 0)
+        original = painter.mask.tobytes()
+        painter.reset()
+        keeper(painter, drawing=True)
+        self.assertNotEqual(original, painter.mask.tobytes())

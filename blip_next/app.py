@@ -3,18 +3,19 @@
 import argparse
 import os
 import sys
+import time
 import tkinter as tk
 import webbrowser
 from queue import Empty, SimpleQueue
 from threading import Thread
 from urllib.parse import urlencode
 
-from .art import keeper
+from .art import PET_SIZE, keeper, rounded_contour
 from .engine import QUESTIONS, Focus, Guess, ask_local, clean_query, wiki_search
 from .native import ShapeAdapter
 from .tray import start_windows_tray
 
-VERSION = "2.0.0-alpha.2"
+VERSION = "2.0.0-alpha.3"
 BG, PANEL, INK, MUTED = "#11172a", "#1d2740", "#fff4d9", "#b6c5dc"
 GOLD, JADE, LILAC = "#ffca74", "#97dbc1", "#d5b9fc"
 HINTS = {
@@ -66,7 +67,7 @@ class App:
         self.quiet = quiet
         self.closed, self.busy = False, False
         self.drag, self.manual_stroke = None, None
-        self.pet_size = (156, 144)
+        self.pet_size = PET_SIZE
         self.last_xy, self.direction, self.draw_phase = None, 1, 0
         self.responses = SimpleQueue()
         self.tray_events = SimpleQueue()
@@ -108,7 +109,11 @@ class App:
         self.pet.attributes("-topmost", True)
         pet_bg = "#030102"
         self.pet_canvas = tk.Canvas(
-            self.pet, width=156, height=144, highlightthickness=0, bg=pet_bg
+            self.pet,
+            width=self.pet_size[0],
+            height=self.pet_size[1],
+            highlightthickness=0,
+            bg=pet_bg,
         )
         self.pet_canvas.pack()
         self.pet_shape = ShapeAdapter(self.pet_canvas, *self.pet_size)
@@ -192,55 +197,42 @@ class App:
         cloud.title("Blip cloud options")
         cloud.overrideredirect(True)
         cloud.attributes("-topmost", True)
-        paper = "#fff1d6"
+        paper = "#fffaf0"
         surface = tk.Canvas(
             cloud, width=244, height=135, bg=transparent_bg, highlightthickness=0
         )
         surface.pack()
         self.cloud_shape = ShapeAdapter(surface, 244, 135)
         cloud.bind("<Map>", self.on_cloud_map)
+        outline = [
+            (17, 94),
+            (5, 84),
+            (5, 35),
+            (14, 20),
+            (30, 15),
+            (43, 10),
+            (66, 8),
+            (83, 4),
+            (152, 4),
+            (170, 9),
+            (196, 6),
+            (222, 14),
+            (234, 27),
+            (239, 37),
+            (239, 83),
+            (232, 97),
+            (213, 107),
+            (138, 107),
+            (119, 129),
+            (110, 107),
+            (33, 107),
+        ]
+        pts = rounded_contour(outline)
         self.cloud_shape.create_polygon(
-            17,
-            97,
-            5,
-            87,
-            5,
-            34,
-            14,
-            18,
-            35,
-            12,
-            48,
-            3,
-            79,
-            6,
-            96,
-            2,
-            150,
-            2,
-            170,
-            9,
-            196,
-            6,
-            224,
-            15,
-            239,
-            33,
-            239,
-            85,
-            232,
-            100,
-            213,
-            110,
-            137,
-            110,
-            119,
-            132,
-            110,
-            111,
-            33,
-            111,
-            fill=paper,
+            *[value for x, y in pts for value in (x, y + 3)], fill="#accbdc"
+        )
+        self.cloud_shape.create_polygon(
+            *[value for x, y in pts for value in (x, y)], fill=paper
         )
         surface.create_text(
             122,
@@ -261,7 +253,7 @@ class App:
                 surface,
                 text=label,
                 command=command,
-                bg="#ebe1cb",
+                bg="#eee6d6",
                 fg=BG,
                 activebackground=JADE,
                 activeforeground=BG,
@@ -684,26 +676,31 @@ class App:
         if active and not self.cloud_open and self.mode != "Perch":
             x, y = self.last_xy
             if self.mode == "Roam":
-                if x <= 0 or x >= max(0, self.pet.winfo_screenwidth() - 156):
+                if x <= 0 or x >= max(
+                    0, self.pet.winfo_screenwidth() - self.pet_size[0]
+                ):
                     self.direction = 1 if x <= 0 else -1
                 self.place_pet(x + 4 * self.direction, y)
             elif self.mode == "Follow cursor":
                 px, py = self.pet.winfo_pointerxy()
-                delta = px - x - 78
+                delta = px - x - self.pet_size[0] // 2
                 if abs(delta) > 30 and abs(py - y) < 190:
                     self.place_pet(x + max(-7, min(7, delta)), y)
         px, py = self.pet.winfo_pointerxy() if active else self.last_xy
         x, y = self.last_xy
-        dx = px - x - 78
+        dx = px - x - self.pet_size[0] // 2
         look = (
             (1 if dx > 9 else -1 if dx < -9 else 0)
             if active and abs(dx) < 170 and abs(py - y) < 180
             else 0
         )
-        pose = (look, bool(self.draw_phase))
+        walking = active and not self.cloud_open and self.mode != "Perch"
+        # Quantize decorative motion so the desktop shape is not rebuilt each poll.
+        phase = (int(time.monotonic() * 4) % 16) / 4 if walking else 0
+        pose = (look, bool(self.draw_phase), phase)
         if getattr(self, "last_pose", None) != pose:
             self.pet_shape.reset()
-            keeper(self.pet_shape, look=look, drawing=pose[1])
+            keeper(self.pet_shape, look=look, drawing=pose[1], phase=phase)
             self.pet_shape.apply(self.pet)
             self.last_pose = pose
         self.root.after(110 if active else 180, self.tick)
