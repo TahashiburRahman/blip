@@ -1,10 +1,10 @@
 # Blip 2.0 Alpha: The Cloud Room
 
-A roaming desktop mascot with a banana in his hand. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
+The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue cloud, plus a banana for drawing. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
 
 ![Blip on the desktop with the options cloud above his head](docs/blip-mascot.png)
 
-*Actual Linux test capture after clicking Blip. On launch the cloud is closed.*
+*Actual Alpha.3 capture after clicking Blip. The options cloud is closed on launch.*
 
 [Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [See the optional drawing room](docs/blip-next-preview.png)
 
