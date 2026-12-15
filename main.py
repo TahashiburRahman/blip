@@ -57,7 +57,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageGrab, ImageOps, ImageTk
 
 
 LOG = logging.getLogger("blip")
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 WIDTH, HEIGHT = 360, 400
 COLOR_KEY = "#ff00ff"
 FRAME_MS, POINTER_MS = 33, 100
@@ -633,6 +633,8 @@ class Blip:
         self.gmail_password = os.getenv("BLIP_GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
         self.settings_window, self.preview_window = None, None
         self.capture_busy, self.menu_open = False, False
+        self.focus_until = None
+        self.focus_bubble = False
         self.motion_paused = args.reduced_motion
         self.bubble, self.bubble_until, self.checkin = "", 0.0, False
         self.direction, self.gaze = 1, (0.0, 0.0)
@@ -687,6 +689,11 @@ class Blip:
         self.menu.add_command(label="Look at screen…", command=self.look_at_screen)
         self.show_var = tk.BooleanVar(value=True)
         self.menu.add_checkbutton(label="Show Blip", variable=self.show_var, command=self.toggle_visible)
+        focus = tk.Menu(self.menu, tearoff=False)
+        focus.add_command(label="5 minutes", command=lambda: self.cloud_focus(5))
+        focus.add_command(label="25 minutes", command=lambda: self.cloud_focus(25))
+        focus.add_command(label="Stop focus", command=lambda: self.cloud_focus(0))
+        self.menu.add_cascade(label="Cloud Focus", menu=focus)
         self.motion_var = tk.BooleanVar(value=self.motion_paused)
         self.menu.add_checkbutton(label="Pause motion", variable=self.motion_var, command=self.toggle_motion)
         self.menu.add_separator()
@@ -726,6 +733,11 @@ class Blip:
             pystray.MenuItem("Look at screen…", post("look_at_screen")),
             pystray.MenuItem("Show Blip", post("toggle_visible"), default=True,
                              checked=lambda item: self.visible),
+            pystray.MenuItem("Cloud Focus", pystray.Menu(
+                pystray.MenuItem("5 minutes", post("focus_5")),
+                pystray.MenuItem("25 minutes", post("focus_25")),
+                pystray.MenuItem("Stop focus", post("focus_stop")),
+            )),
             pystray.MenuItem("Pause motion", post("toggle_motion"),
                              checked=lambda item: self.motion_paused),
             pystray.Menu.SEPARATOR,
@@ -779,19 +791,27 @@ class Blip:
             return
         now = time.monotonic()
         elapsed, self.last_tick = min(now - self.last_tick, 0.1), now
-        expired = bool(self.bubble and now >= self.bubble_until)
-        if expired:
+        refresh = bool(self.bubble and now >= self.bubble_until)
+        if refresh:
             self.bubble, self.checkin = "", False
+            self.focus_bubble = False
+        if self.focus_until is not None and now >= self.focus_until:
+            self.focus_until = None
+            if self.visible and not self.capture_busy and (not self.bubble or self.focus_bubble):
+                self.focus_bubble = True
+                self.bubble = "Focus complete. Stretch your wings a little?"
+                self.bubble_until = now + BUBBLE_SECONDS
+                refresh = True  # Refresh even with Pause motion checked.
         if self.visible and not self.capture_busy:
-            if not self.motion_paused:
+            if not self.motion_still:
                 if not self.bubble and not self.menu_open and now - self.jump_start >= 0.9:
                     self.x, self.direction = walk_step(
                         self.x, self.direction, elapsed, self.work.x, self.work.right - WIDTH)
                 self._position()
                 self._render_frame(now)
-            elif expired:
+            elif refresh:
                 self._render_frame(now)
-        self.root.after(POINTER_MS if self.motion_paused or not self.visible or self.capture_busy
+        self.root.after(POINTER_MS if self.motion_still or not self.visible or self.capture_busy
                         else FRAME_MS, self._animate)
 
     def _render_frame(self, now):
@@ -806,6 +826,27 @@ class Blip:
 
     def toggle_motion(self):
         self.motion_paused = not self.motion_paused
+        self._settle()
+
+    @property
+    def motion_still(self):
+        return self.motion_paused or self.focus_until is not None
+
+    def cloud_focus(self, minutes):
+        """Replace the current session or stop early. Never map a hidden window."""
+        if not minutes and self.focus_until is None:
+            return
+        self.focus_until = time.monotonic() + minutes * 60 if minutes else None
+        if self.focus_bubble:
+            self.bubble = ""
+            self.focus_bubble = False
+        if self.visible and minutes and not self.bubble:
+            self.focus_bubble = True
+            self.bubble = f"I’ll keep watch for {minutes} minutes. Tap me for time left."
+            self.bubble_until = time.monotonic() + BUBBLE_SECONDS
+        self._settle()
+
+    def _settle(self):
         now = time.monotonic()
         self.last_tick = now
         self.jump_start = -10.0
@@ -821,7 +862,7 @@ class Blip:
         if not self.running:
             return
         if self.visible and not self.capture_busy:
-            if self.motion_paused:
+            if self.motion_still:
                 self._update_pointer_hit()
             else:
                 px, py = self.root.winfo_pointerxy()
@@ -835,14 +876,14 @@ class Blip:
         # Keep each complete frame until the replacement is built; Tk paints on idle.
         old_items = self.canvas.find_withtag("frame")
         painter = Painter(self.canvas)
-        if self.motion_paused:
+        if self.motion_still:
             self.head_y = HEIGHT - 133
             pose_time = 0.1
         else:
             self.head_y = HEIGHT - 133 - bounce_height(now - self.jump_start) + 2 * math.sin(now * 2.8)
             pose_time = now
         if self.sprites:
-            index = 0 if self.motion_paused else int(now * self.args.sprite_fps) % len(self.sprites.photos[self.direction])
+            index = 0 if self.motion_still else int(now * self.args.sprite_fps) % len(self.sprites.photos[self.direction])
             image = self.sprites.images[self.direction][index]
             x, y = round(WIDTH / 2 - image.width / 2), round(self.head_y - 40)
             self.canvas.create_image(x, y, image=self.sprites.photos[self.direction][index],
@@ -887,7 +928,7 @@ class Blip:
         p.line(points([(-20, 40), (-32, 58), (-20, 61)]), fur, 12)
         p.line(points([(20, 40), (39, 49), (48, 38)]), fur, 12)
         # The staff rotates around the gripping hand during the jump.
-        t = -1 if self.motion_paused else now - self.jump_start
+        t = -1 if self.motion_still else now - self.jump_start
         angle = (-0.12 + (min(t / 0.9, 1) * math.tau * 2 if 0 <= t < 0.9 else 0)) * direction
         pivot = (cx + 49 * direction, cy + 37)
         vx, vy = math.sin(angle), math.cos(angle)
@@ -968,7 +1009,12 @@ class Blip:
                 self.show_bubble(MOODS[index][1])
                 return "break"
         if self._hit(event.x, event.y):
-            if not self.motion_paused:
+            if self.focus_until is not None:
+                seconds = max(0, math.ceil(self.focus_until - time.monotonic()))
+                self.show_bubble(f"Cloud Focus: {seconds // 60}:{seconds % 60:02d} left.")
+                self.focus_bubble = True
+                return "break"
+            if not self.motion_still:
                 self.jump_start = time.monotonic()
             self.encourage()
         return "break"
@@ -988,7 +1034,7 @@ class Blip:
     def show(self):
         self.visible = True
         self._position()
-        if self.motion_paused and not self.capture_busy:
+        if self.motion_still and not self.capture_busy:
             self._render_frame(time.monotonic())
         # Repeated bubbles should not remap a window during a mouse callback.
         # Capture owns the temporary withdrawal until its worker has finished.
@@ -1006,6 +1052,7 @@ class Blip:
         self.hide() if self.visible else self.show()
 
     def show_bubble(self, text, checkin=False):
+        self.focus_bubble = False
         self.bubble = text
         self.bubble_until = time.monotonic() + BUBBLE_SECONDS
         self.checkin = checkin
@@ -1183,6 +1230,8 @@ class Blip:
                    "check_in": self.check_in, "toggle_email": self.toggle_email,
                    "gmail_settings": self.gmail_settings, "look_at_screen": self.look_at_screen,
                    "toggle_visible": self.toggle_visible, "toggle_motion": self.toggle_motion,
+                   "focus_5": lambda: self.cloud_focus(5), "focus_25": lambda: self.cloud_focus(25),
+                   "focus_stop": lambda: self.cloud_focus(0),
                    "show": self.show, "quit": self.quit}
         for _ in range(100):
             try:

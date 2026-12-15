@@ -1,104 +1,74 @@
 # Blip
 
-A little Monkey King for your desktop. Blip rides a cloud along the bottom of your primary display, looks toward your cursor, and has a few kind words when you need them.
+**A little Monkey King for your desktop.** Blip rides a cloud along the edge of your screen, looks toward your cursor, and offers a joke, a kind word, or a quiet focus break. No account is required for the pet.
 
-![Blip offering encouragement](docs/images/blip-preview.png)
+[Download the latest release](https://github.com/TahashiburRahman/blip/releases/latest) · [What's new](CHANGELOG.md) · [Report a bug](https://github.com/TahashiburRahman/blip/issues)
 
-[Download a release](https://github.com/TahashiburRahman/blip/releases) · [Report a bug](https://github.com/TahashiburRahman/blip/issues) · [AI contributor guide](AGENTS.md)
+![Blip, a tiny Sun Wukong sitting on a cloud](docs/images/blip-preview.png)
 
-## What Blip does
+## Get Blip running
 
-- Floats left and right in a transparent, frameless window above normal application windows. Empty space around the character lets clicks reach the desktop underneath.
-- Looks toward the cursor within 150 pixels, sampled every 100 ms.
-- Jumps, bounces, and spins a golden staff when clicked. Choose **Pause motion** from either menu (or launch with `--reduced-motion`) to keep Blip still without disabling messages or check-ins. The built-in character uses Canvas shapes; no art downloads are needed.
-- Offers encouragement, jokes, and a three-emoji mood check-in from the tray. Speech bubbles disappear after four seconds.
-- Hides when closed. Use **Show Blip** to restore it and **Quit** to exit. You can also right-click the character for its menu.
-- Can notify you about new unread Gmail messages when you enable the integration.
-- Captures the desktop on demand through **Look at screen…**, with a local preview and a **Save PNG…** button.
-
-## Download and run
-
-Get the archive for your platform from [GitHub Releases](https://github.com/TahashiburRahman/blip/releases). Desktop bundles include Python and the Python dependencies; a separate Python install is unnecessary.
-
-| Platform | Launch | Support status |
+| Platform | What to open | Support |
 | --- | --- | --- |
-| Windows 10/11, x64 | Extract the whole ZIP, open `Blip`, and run `Blip.exe`. Keep `_internal` alongside it. | Desktop interactions and screen capture tested locally. |
-| macOS | Extract the ZIP and open `Blip.app`. | Experimental; needs a real desktop acceptance check. |
-| Linux, X11 | Extract the tar archive and run `./Blip/Blip`. Your desktop must offer a system tray. | Experimental; native Wayland is unsupported. |
+| **Windows 10/11 x64** | Download the Windows ZIP from Releases, choose **Extract All**, open the extracted **Blip** folder, and run **Blip.exe**. Keep `_internal` next to it. | Primary target. |
+| macOS | Extract the matching ZIP and open **Blip.app**. | Experimental. |
+| Linux with X11 | Extract the matching archive and run `./Blip/Blip` from its extracted directory. The session needs a system tray. | Experimental; native Wayland is unsupported. |
 
-Blip does not install itself at startup. Release binaries are not signed with a paid Windows signing certificate or Apple Developer ID, and are not notarized. Your operating system may require an explicit launch confirmation. The source and build instructions below are available for review.
+Pick the platform download, not GitHub's **Source code** ZIP. The desktop bundle includes Python. It is not an installer and does not set Blip to start at login. Windows and macOS bundles aren't code-signed, and the macOS bundle isn't notarized. If your OS prompts, verify the download against the release's `SHA256SUMS` before deciding whether to run it.
 
-### Run from source
+## Use Blip
 
-Use Python **3.10–3.14**, including Tcl/Tk. On Windows and macOS, the [python.org installers](https://www.python.org/downloads/) normally include Tk. On Debian/Ubuntu with an X11 desktop:
+- **Click Blip** for a bounce, staff spin, and a little encouragement. Right-click Blip or use the tray icon for the full menu.
+- **Cloud Focus** gives you a 5- or 25-minute focus session from either menu. Click Blip to check the time left, or choose **Stop focus** to end early. Blip stays still during a session without changing your **Pause motion** preference. If Blip is hidden when the timer ends, it stays hidden.
+- **Pause motion** keeps Blip in place without turning off jokes or check-ins. To launch that way from a terminal, run `blip --reduced-motion` or `python main.py --reduced-motion`.
+- **Check in on me** lets you choose one of three moods. Blip answers in a short speech bubble.
+- **Show Blip** brings the companion back if you close or hide it. Choose **Quit** to exit completely. The transparent space around Blip is intended to let clicks reach your other apps.
 
-```bash
-sudo apt install python3-venv python3-tk libx11-6 libxext6 libxrandr2
-```
+![Blip's check-in bubble with three mood buttons](docs/images/blip-checkin.png)
 
-Clone the repository and create an isolated environment:
+## Optional features and privacy
 
-```bash
+**Screen snapshot.** Choose **Look at screen…** to take a snapshot only when you request one. Windows captures all monitors; macOS and Linux use the desktop exposed by their capture service. Close the preview or press Escape to discard the image. Only **Save PNG…** writes a file. Blip does not record the screen, upload snapshots, run OCR, or call an AI service. macOS may require Screen Recording permission for the app or the Terminal running it.
+
+**Gmail.** Alerts are off at every launch. To opt in, open **Gmail settings…** and use a [Google app password](https://support.google.com/accounts/answer/185833), not your normal password. Blip uses TLS to check unread sender/subject headers in a read-only inbox; it doesn't download message bodies or mark messages read. The credential stays in memory for the session. Advanced users can supply `BLIP_GMAIL_ADDRESS` and `BLIP_GMAIL_APP_PASSWORD` through their local launch environment. Never paste a password into an issue, screenshot, or commit.
+
+## Run from source
+
+Install Python **3.10–3.14** with Tcl/Tk. On Debian/Ubuntu X11, install `python3-venv`, `python3-tk`, and the platform libraries in your package manager (`libx11-6 libxext6 libxrandr2`).
+
+```sh
 git clone https://github.com/TahashiburRahman/blip.git
 cd blip
 python -m venv .venv
 ```
 
-Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install .
 .\.venv\Scripts\blip.exe
 ```
 
-macOS / Linux:
+**macOS / Linux**
 
-```bash
+```sh
 .venv/bin/python -m pip install .
 .venv/bin/blip
 ```
 
-For a console during troubleshooting, run `python main.py` using the environment's Python. Blip is distributed through this repository and its releases; these instructions do not assume a published PyPI package.
+For troubleshooting, run `python main.py` with the virtual environment's Python. Logs rotate locally. Find them in `%LOCALAPPDATA%\Blip\blip.log` (Windows), `~/Library/Logs/Blip/blip.log` (macOS), or `$XDG_STATE_HOME/blip/blip.log` (Linux, default `~/.local/state/blip/blip.log`). Review logs before sharing them.
 
-## Gmail alerts
+### Bring your own sprites
 
-Open **Gmail settings…** from the tray, enter your Gmail address and a **Google app password**, then choose **Enable alerts**. A regular Google account password will not work. App passwords require 2-Step Verification and are unavailable for some managed or protected accounts; see [Google's instructions](https://support.google.com/accounts/answer/185833).
-
-Alternatively, set `BLIP_GMAIL_ADDRESS` and `BLIP_GMAIL_APP_PASSWORD` in your launch environment. Blip does not load `.env` files automatically. Never commit real credentials.
-
-Alerts start disabled on each launch. When enabled, Blip connects directly to `imap.gmail.com:993` over TLS and polls every 60 seconds, backing off after connection failures. It establishes a starting point so existing unread mail does not flood you with alerts. It opens the inbox read-only and fetches only sender/subject headers without marking messages as read. Disable the integration with **Toggle email alerts**.
-
-Credentials entered through the dialog stay in memory for that session. Blip does not write them to a configuration file. Live Gmail access requires your own credentials; automated tests use a simulated mailbox.
-
-## Screen access and privacy
-
-**Look at screen…** captures only when you request it. Windows captures all monitors; macOS/Linux capture the desktop exposed by their screen service. The image is kept in memory while its preview is open. Close it or press Escape to discard it. Only **Save PNG…** writes it to disk. Blip has no background recording, telemetry, upload endpoint, OCR, or AI model integration.
-
-On macOS, grant Screen Recording access to Blip, or to Python/Terminal when running from source. On Linux, capture depends on Pillow's available desktop capture backend. XWayland does not guarantee correct global positioning, tracking, or capture across native Wayland applications; use an X11 session for the supported Linux path.
-
-Diagnostic logs contain startup information and error traces, not screenshots, passwords, or email bodies. Log files rotate at 256 KiB with two backups:
-
-| Platform | Location |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\Blip\blip.log` |
-| macOS | `~/Library/Logs/Blip/blip.log` |
-| Linux | `$XDG_STATE_HOME/blip/blip.log`, defaulting to `~/.local/state/blip/blip.log` |
-
-Review logs for personal paths before attaching them to a public issue.
-
-## Optional spritesheet
-
-```bash
+```sh
 python main.py --sprites spritesheet.png --frame-width 128 --frame-height 128 --sprite-fps 8
 ```
 
-Use a transparent PNG with equal-sized frames, read left to right and then top to bottom. Without explicit sizes, Blip assumes square frames as tall as the sheet. The frame grid must divide the image exactly; at most 256 frames are accepted. Supplied art replaces the built-in character rig: directional eye and staff details must be represented in your artwork. Walking, mirroring, jumping, tray commands, and speech bubbles still work.
+Use a transparent PNG containing a grid of equal-sized frames, read left to right, top to bottom. A sheet can contain up to 256 frames. Custom art replaces the built-in rig; it still walks, mirrors, jumps, and displays messages.
 
-## Develop and test
+## Develop, test, and build
 
-All runtime application logic remains in [`main.py`](main.py). Build and packaging helpers live in `scripts/` and `Blip.spec`.
-
-```bash
+```sh
 python -m pip install -r requirements-dev.txt
 python -m ruff check .
 python -m unittest discover -v
@@ -106,32 +76,6 @@ python -m build
 python -m twine check dist/*.whl dist/*.tar.gz
 ```
 
-The default tests do not open windows, contact Gmail, or capture your desktop. The opt-in desktop suite opens a real tray/window and performs one in-memory desktop capture. Run it only in an interactive desktop session:
+The default suite doesn't create a live desktop window, capture a real screen, or contact Gmail. On a test desktop, set `BLIP_GUI_TESTS=1` to opt in to the window/tray and capture checks. Target-platform bundles, checksums and the release process are covered in [Releasing Blip](docs/releasing.md). A package build or version smoke check does not verify every desktop interaction.
 
-```powershell
-# Windows PowerShell
-$env:BLIP_GUI_TESTS = "1"
-python -m unittest -v test_main
-```
-
-```bash
-# macOS / Linux X11
-BLIP_GUI_TESTS=1 python -m unittest -v test_main
-```
-
-### Build desktop downloads
-
-```bash
-python -m pip install -r requirements-dev.txt
-python scripts/build.py
-```
-
-Build on the target operating system. PyInstaller is a build-time dependency; the app's direct runtime dependencies remain Pillow and pystray. Outputs go in `dist/`, with a platform archive, `SHA256SUMS`, dependency license notices, and build metadata. Extract the whole archive before running it. Third-party dependencies retain their upstream licenses.
-
-CI checks Python versions across Windows, macOS, and Linux. The release workflow builds platform bundles and creates a GitHub release when a version tag is pushed. Follow [the release checklist](docs/releasing.md) before tagging; a successful build alone does not establish that an untested desktop platform works.
-
-## Contribute
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Keep screenshots and credentials out of commits. For a sensitive security report, follow [SECURITY.md](SECURITY.md).
-
-Blip's source is available under the [MIT license](LICENSE). Sun Wukong is a traditional character; the built-in artwork is drawn by this project.
+[Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [MIT license](LICENSE)

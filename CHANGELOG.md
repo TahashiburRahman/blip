@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-15
+
+- Add Cloud Focus: choose 5 or 25 minutes from either menu, then click Blip to see the time left. Focus keeps Blip still without changing the motion setting.
 
 - Add Pause motion to both menus and a `--reduced-motion` launch option. A still Blip remains interactive and is redrawn only when needed.
 - Closing a screenshot preview now cancels its pending redraw and discards the captured image instead of hiding it.

@@ -53,6 +53,9 @@ class ReducedMotionTests(unittest.TestCase):
         app.root = Mock()
         app.native = Mock(cocoa=False)
         app.visible, app.running, app.capture_busy = True, True, False
+        app.focus_until = None
+        app.focus_bubble = False
+        app.hit_mask = Mock()
         app.motion_paused, app.menu_open = True, False
         app.bubble, app.checkin, app.bubble_until = "", False, 0
         app.last_tick, app.jump_start, app.x, app.direction = 9.0, -10.0, 20, 1
@@ -60,6 +63,50 @@ class ReducedMotionTests(unittest.TestCase):
         app._draw = Mock()
         app._position = Mock()
         app._update_menu = Mock()
+
+    @patch.object(main.time, "monotonic", return_value=10)
+    def test_focus_click_and_finish_while_paused(self, clock):
+        app = self.app
+        app.cloud_focus(5)
+        app.mood_buttons = []
+        app._hit = Mock(return_value=True)
+        clock.return_value = 21.5
+        app._left_click(Mock(x=1, y=1))
+        self.assertIn("4:49", app.bubble)
+        clock.return_value = 309
+        app._left_click(Mock(x=1, y=1))
+        clock.return_value = 310
+        app._animate()
+        self.assertIsNone(app.focus_until)
+        self.assertTrue(app.motion_paused)
+        self.assertIn("Focus complete", app.bubble)
+        clock.return_value = 400
+        app._animate()
+        self.assertFalse(app.bubble)
+
+    @patch.object(main.time, "monotonic", return_value=10)
+    def test_focus_hidden_restart_and_cancel(self, clock):
+        app = self.app
+        app.visible = app.motion_paused = False
+        app.cloud_focus(5)
+        clock.return_value = 11
+        app.cloud_focus(25)
+        self.assertEqual(app.focus_until, 1511)
+        clock.return_value = 310
+        app._animate()
+        self.assertTrue(app.motion_still)
+        self.assertFalse(app.motion_paused)
+        clock.return_value = 1511
+        app._animate()
+        self.assertFalse(app.motion_still)
+        self.assertFalse(app.visible or app.bubble)
+        app.root.deiconify.assert_not_called()
+        app._draw.assert_not_called()
+        app.cloud_focus(5)
+        app.toggle_motion()
+        app.cloud_focus(0)
+        self.assertIsNone(app.focus_until)
+        self.assertTrue(app.motion_paused)
 
     def test_startup_flag_is_opt_in(self):
         self.assertFalse(main.parse_args([]).reduced_motion)

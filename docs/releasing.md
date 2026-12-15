@@ -14,6 +14,6 @@ git tag -a v0.1.0 -m "Blip 0.1.0"
 git push origin v0.1.0
 ```
 
-The workflow can also be run manually for an existing version tag. The release automation only uses GitHub's repository token; PyPI publishing is not configured. Installers are not code signed/notarized, and no signing certificate is included in this repository.
+Alternatively, after preparing a release, update `.github/release-version` to the exact new tag and push that change to `main`. The workflow checks out the triggering commit, runs the build matrix, and creates the tag and release only after all jobs pass. Ordinary pushes do not use this route. Use only one route per release. The workflow can also be run manually for an existing version tag. The release automation only uses GitHub's repository token; PyPI publishing is not configured. Installers are not code signed/notarized, and no signing certificate is included in this repository.
 
 For a local build, use `python scripts/build.py`. Keep all generated output out of Git. Build folders contain the full application: shipping just `Blip.exe` from a folder build will omit its dependencies.

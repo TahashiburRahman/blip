@@ -18,7 +18,7 @@ def main():
     notes = f"Blip {args.version}\n\n" + section[1].strip() + "\n\n"
     notes += ("Download the archive for your OS and extract it completely before launching Blip. "
               "Python is included in desktop bundles. On Windows, run `Blip/Blip.exe`. "
-              "Windows desktop behavior has been tested; macOS and Linux bundles are experimental.\n\n"
+              "Release bundles are startup-smoke-tested by CI. The full desktop interaction suite is separate; macOS and Linux bundles are experimental.\n\n"
               "Downloads are not signed with Windows/Apple developer certificates. "
               "See the README for permissions, platform requirements, and source installation. "
               "`SHA256SUMS` lists the release-file checksums.\n")
