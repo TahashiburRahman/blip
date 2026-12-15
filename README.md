@@ -2,13 +2,15 @@
 
 Wukong roams your desktop with a banana. His tools live in one cloud bubble, not a separate window.
 
-**[↓ Download Blip 2.0 Remastered for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.2/Blip-2.0.2-Remastered-Windows-x64.zip)**
+**[Download Blip v2.0.2 for Windows 10/11 (x64 ZIP)](https://github.com/TahashiburRahman/blip/releases/download/v2.0.2/Blip-2.0.2-Remastered-Windows-x64.zip)**
 
-Free, unsigned Windows build. No account needed to download or run Blip.
+Free, unsigned Windows build. No account or separate Python install is needed.
 
-1. **Extract the whole ZIP** and run **`BlipNext.exe`**. Leave `_internal` beside it. No separate Python install is needed.
+1. **Extract the whole ZIP** and run **`BlipNext.exe`**. Leave `_internal` beside it.
 2. **Click Wukong** to open the cloud. Pick **Draw**, **Guess**, **Focus**, or **Ask**. **‹ All tools** takes you back; **Close** hides the bubble.
 3. To exit, choose **Close Blip** from the Windows system tray.
+
+[Release notes and checksums](https://github.com/TahashiburRahman/blip/releases/tag/v2.0.2) · [Older versions](CHANGELOG.md#older-versions)
 
 ![Wukong with his four cloud tools](docs/blip-mascot.png)
 
@@ -44,7 +46,7 @@ python -m blip_next.app
 python -m unittest -v
 ```
 
-Use `--reduced-motion` to start without roaming. Blip keeps roaming around the cloud while you type, click, or draw. The controls stay in place. See the release workflow for GUI and extracted-ZIP startup, duplicate-launch, shutdown, and relaunch checks; hands-on Windows 10/11 tray and display testing is still pending. Roaming is on the primary display only.
+Use `--reduced-motion` to start without roaming. Roaming is on the primary display only. Windows CI covers the GUI and extracted-ZIP launch, duplicate launch, shutdown, and relaunch. Hands-on Windows 10/11 tray and display testing is still pending.
 
 [Design and security notes](docs/design.md)
 
