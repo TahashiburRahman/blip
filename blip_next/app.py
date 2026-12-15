@@ -12,10 +12,11 @@ from urllib.parse import urlencode
 
 from .art import PET_SIZE, keeper, rounded_contour
 from .engine import QUESTIONS, Focus, Guess, ask_local, clean_query, wiki_search
+from .motion import Motion
 from .native import ShapeAdapter
 from .tray import start_windows_tray
 
-VERSION = "2.0.0-alpha.3"
+VERSION = "2.0.0-alpha.4"
 BG, PANEL, INK, MUTED = "#11172a", "#1d2740", "#fff4d9", "#b6c5dc"
 GOLD, JADE, LILAC = "#ffca74", "#97dbc1", "#d5b9fc"
 HINTS = {
@@ -62,13 +63,14 @@ class App:
         self.root = root
         self.root.withdraw()  # Launch the pet, not the optional tool window.
         self.focus = Focus()
+        self.motion = Motion()
         self.guess = Guess()
         self.room, self.mode = "Home", "Roam"
         self.quiet = quiet
         self.closed, self.busy = False, False
         self.drag, self.manual_stroke = None, None
         self.pet_size = PET_SIZE
-        self.last_xy, self.direction, self.draw_phase = None, 1, 0
+        self.last_xy, self.draw_phase = None, 0
         self.responses = SimpleQueue()
         self.tray_events = SimpleQueue()
         self.tray = None
@@ -672,38 +674,59 @@ class App:
         else:
             self.set_busy(False)
             self.show_response(*response)
-        active = not self.quiet and left is None and self.drag is None
-        if active and not self.cloud_open and self.mode != "Perch":
-            x, y = self.last_xy
-            if self.mode == "Roam":
-                if x <= 0 or x >= max(
-                    0, self.pet.winfo_screenwidth() - self.pet_size[0]
-                ):
-                    self.direction = 1 if x <= 0 else -1
-                self.place_pet(x + 4 * self.direction, y)
-            elif self.mode == "Follow cursor":
-                px, py = self.pet.winfo_pointerxy()
-                delta = px - x - self.pet_size[0] // 2
-                if abs(delta) > 30 and abs(py - y) < 190:
-                    self.place_pet(x + max(-7, min(7, delta)), y)
-        px, py = self.pet.winfo_pointerxy() if active else self.last_xy
+        active = (
+            not self.quiet
+            and left is None
+            and self.drag is None
+            and not self.cloud_open
+        )
         x, y = self.last_xy
-        dx = px - x - self.pet_size[0] // 2
+        px, py = self.pet.winfo_pointerxy() if active else (x, y)
+        target = px - self.pet_size[0] // 2 if active and abs(py - y) < 190 else None
+        frame = self.motion.step(
+            time.monotonic(),
+            x,
+            self.pet.winfo_screenwidth() - self.pet_size[0],
+            self.mode if active else "Perch",
+            target,
+        )
+        if self.drag is None:
+            self.place_pet(frame.x, y)
+        dx = px - frame.x - self.pet_size[0] // 2
         look = (
             (1 if dx > 9 else -1 if dx < -9 else 0)
             if active and abs(dx) < 170 and abs(py - y) < 180
             else 0
         )
-        walking = active and not self.cloud_open and self.mode != "Perch"
-        # Quantize decorative motion so the desktop shape is not rebuilt each poll.
-        phase = (int(time.monotonic() * 4) % 16) / 4 if walking else 0
-        pose = (look, bool(self.draw_phase), phase)
+        # Keep outline redraws lower than the movement tick. Positions still ease
+        # every tick, but tiny scarf changes don't rebuild the native hit mask.
+        phase = round(frame.phase * 3) / 3 if frame.speed > 0.03 else 0
+        pose = (
+            look,
+            bool(self.draw_phase),
+            phase,
+            frame.direction,
+            round(frame.speed, 1),
+            round(frame.lean, 1),
+            round(frame.scarf, 1),
+            round(frame.bob, 1),
+        )
         if getattr(self, "last_pose", None) != pose:
             self.pet_shape.reset()
-            keeper(self.pet_shape, look=look, drawing=pose[1], phase=phase)
+            keeper(
+                self.pet_shape,
+                look=pose[0],
+                drawing=pose[1],
+                phase=pose[2],
+                facing=pose[3],
+                speed=pose[4],
+                lean=pose[5],
+                scarf=pose[6],
+                bob=pose[7],
+            )
             self.pet_shape.apply(self.pet)
             self.last_pose = pose
-        self.root.after(110 if active else 180, self.tick)
+        self.root.after(36 if active and self.mode != "Perch" else 150, self.tick)
 
     def quit(self):
         self.closed = True

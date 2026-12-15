@@ -10,6 +10,48 @@ from blip_next.app import App
 from blip_next.engine import CREATURES
 
 
+def record_turn(app, filename):
+    from PIL import Image, ImageGrab
+
+    app.root.withdraw()
+    app.hide_cloud()
+    app.quiet = False
+    app.set_mode("Roam")
+    screen = app.pet.winfo_screenwidth()
+    y = app.last_xy[1]
+    app.place_pet(screen - app.pet_size[0] - 68, y)
+    region = (screen - 408, y - 8, screen, y + app.pet_size[1] + 8)
+    frames, positions, directions = [], [], set()
+    start = time.monotonic()
+    for i in range(54):
+        until = start + i / 13
+        while time.monotonic() < until:
+            app.root.update()
+            time.sleep(0.004)
+        app.root.update()
+        x, top = app.pet.winfo_rootx(), app.pet.winfo_rooty()
+        positions.append(x)
+        directions.add(app.motion.direction)
+        mask = Image.new("L", (region[2] - region[0], region[3] - region[1]))
+        mask.paste(app.pet_shape.mask, (x - region[0], top - region[1]))
+        clean = Image.new("RGB", mask.size, "#182638")
+        with ImageGrab.grab(bbox=region) as screen_capture:
+            clean.paste(screen_capture.convert("RGB"), mask=mask)
+        frames.append(clean.quantize(colors=96))
+    assert directions == {-1, 1}, directions
+    assert max(positions) >= screen - app.pet_size[0] - 2
+    assert positions[-1] < max(positions) - 18
+    frames[0].save(
+        filename,
+        save_all=True,
+        append_images=frames[1:],
+        duration=77,
+        loop=0,
+        optimize=True,
+    )
+    print("PASS: real Tk mascot eased into the edge, turned and moved back.")
+
+
 def run():
     root = tk.Tk()
     root.geometry("520x490+200+35")
@@ -103,6 +145,8 @@ def run():
             root.update()
             time.sleep(0.01)
     assert not app.busy and "Water droplets" in app.out.get("1.0", "end")
+    if len(sys.argv) > 3:
+        record_turn(app, Path(sys.argv[3]))
     assert not errors, errors
     app.quit()
     print(

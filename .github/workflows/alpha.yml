@@ -30,7 +30,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y xvfb
           fi
-          PYTHONPATH=. xvfb-run -a -s '-screen 0 960x800x24 -nolisten tcp' python tests/gui_smoke.py blip-next-preview.png blip-mascot.png
+          PYTHONPATH=. xvfb-run -a -s '-screen 0 960x800x24 -nolisten tcp' python tests/gui_smoke.py blip-next-preview.png blip-mascot.png blip-motion.gif
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Linux'
         with:
@@ -38,6 +38,7 @@ jobs:
           path: |
             blip-next-preview.png
             blip-mascot.png
+            blip-motion.gif
           retention-days: 7
       - name: Package BlipNext.exe
         if: runner.os == 'Windows'
@@ -49,6 +50,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Windows'
         with:
-          name: Blip-2.0-alpha.3-Windows-x64
+          name: Blip-2.0-alpha.4-Windows-x64
           path: dist/BlipNext/
           retention-days: 7

@@ -22,21 +22,28 @@ def rounded_contour(points, rounds=2):
 
 
 class _Brush:
-    def __init__(self, canvas):
-        self.canvas = canvas
+    def __init__(self, canvas, facing=1, lean=0, bob=0):
+        self.canvas, self.facing = canvas, facing
+        self.lean, self.bob = lean, bob
 
-    @staticmethod
-    def point(x, y):
-        return 86 + x * 0.96, 49 + y * 0.96
+    def point(self, x, y):
+        upper = max(0.0, min(1.0, (100 - y) / 132))
+        return (
+            86 + x * 0.96 * self.facing + self.lean * 3.2 * upper,
+            49 + y * 0.96 + self.bob * 2.5,
+        )
 
     def points(self, coords):
         return [value for x, y in coords for value in self.point(x, y)]
 
     def oval(self, box, color):
         x1, y1, x2, y2 = box
+        lo, hi = sorted((self.point(x1, y1)[0], self.point(x2, y2)[0]))
         self.canvas.create_oval(
-            *self.point(x1, y1),
-            *self.point(x2, y2),
+            lo,
+            self.point(0, y1)[1],
+            hi,
+            self.point(0, y2)[1],
             fill=color,
             outline="",
             tags="keeper",
@@ -58,9 +65,10 @@ class _Brush:
         )
 
 
-def keeper(canvas, look=0, drawing=False, phase=0):
-    p = _Brush(canvas)
-    now = phase
+def keeper(
+    canvas, look=0, drawing=False, phase=0, *, facing=1, speed=0, lean=0, scarf=0, bob=0
+):
+    p = _Brush(canvas, facing=facing, lean=lean, bob=bob)
     cx, cy = 0, 0
     direction = 1
     gold, dark, fur, skin = "#f6c65a", "#75442d", "#ad6336", "#ffdda0"
@@ -82,30 +90,63 @@ def keeper(canvas, look=0, drawing=False, phase=0):
         fur,
         6,
     )
-    flutter = math.sin(now * 6) * 5
+    flutter = math.sin(phase * 2) * 2.5 * speed
+    drift = scarf * facing * 6
     p.polygon(
-        points([(-14, 29), (-53, 31 + flutter), (-43, 43 + flutter), (-18, 41)]),
+        points(
+            [
+                (-14, 29),
+                (-53 + drift, 31 + flutter),
+                (-43 + drift, 43 + flutter),
+                (-18, 41),
+            ]
+        ),
         "#d94d4e",
     )
     p.polygon(
-        points([(-16, 36), (-47, 50 + flutter), (-38, 55 + flutter), (-11, 44)]),
+        points(
+            [
+                (-16, 36),
+                (-47 + drift, 50 + flutter),
+                (-38 + drift, 55 + flutter),
+                (-11, 44),
+            ]
+        ),
         "#a93640",
     )
-    step = math.sin(now * 6) * 3
+    p.line(
+        points([(-19, 35), (-34, 35 + flutter), (-47 + drift, 35 + flutter)]),
+        "#ff8275",
+        1.5,
+    )
+    step = math.sin(phase) * 4 * speed
     oval(-27, 71 + step, -5, 94 + step, dark)
     oval(6, 73 - step, 29, 94 - step, dark)
     oval(-26, 86 + step, -3, 97 + step, "#dc6b48")
     oval(8, 86 - step, 34, 97 - step, "#dc6b48")
+    p.line(
+        points([(-24, 90 + step), (-15, 92 + step), (-7, 91 + step)]), "#ffbc76", 1.7
+    )
+    p.line(points([(11, 91 - step), (19, 93 - step), (30, 91 - step)]), "#ffbc76", 1.7)
     # Golden tunic, belt, arms, and a small central jade clasp.
     oval(-28, 28, 28, 83, dark)
     oval(-25, 29, 25, 80, gold)
     oval(-16, 36, 16, 73, "#ffe09a")
+    p.line(points([(-18, 40), (-9, 48), (0, 52), (9, 49), (18, 40)]), "#a86c31", 2)
+    p.line(points([(-17, 43), (-8, 51), (0, 56), (8, 52), (17, 43)]), "#fff1ba", 1.7)
+    p.line(
+        points([(-14, 76), (-8, 71), (-3, 74), (2, 72), (7, 76), (14, 74)]),
+        "#c58936",
+        1.7,
+    )
     p.line(points([(-25, 68), (25, 68)]), "#c74542", 8)
-    oval(-5, 63, 5, 73, "#439e8d")
+    oval(-6, 62, 6, 74, "#8f6029")
+    oval(-4, 64, 4, 72, "#439e8d")
+    oval(-2, 65, 1, 68, "#c9ead0")
     p.line(points([(-20, 40), (-32, 58), (-20, 61)]), fur, 12)
     p.line(points([(20, 40), (39, 49), (48, 38)]), fur, 12)
     # Keep the original staff silhouette, with a small walking sway.
-    angle = (-0.12 + 0.045 * math.sin(now * 6)) * direction
+    angle = -0.12 + 0.07 * math.sin(phase) * speed + lean * facing * 0.06
     pivot = (cx + 49 * direction, cy + 37)
     vx, vy = math.sin(angle), math.cos(angle)
     endpoints = [
@@ -113,6 +154,21 @@ def keeper(canvas, look=0, drawing=False, phase=0):
     ]
     p.line(endpoints, "#9a611f", 7)
     p.line(endpoints, gold, 4)
+    p.line(
+        [
+            (pivot[0] - vx * 45 + 0.6, pivot[1] - vy * 45),
+            (pivot[0] + vx * 44 + 0.6, pivot[1] + vy * 44),
+        ],
+        "#ffed9e",
+        1,
+    )
+    for band in (-45, 45):
+        bx, by = pivot[0] + vx * band, pivot[1] + vy * band
+        p.line(
+            [(bx - vy * 2.6, by + vx * 2.6), (bx + vy * 2.6, by - vx * 2.6)],
+            "#a36630",
+            2,
+        )
     for sign in (-1, 1):
         p.line(
             [
@@ -143,6 +199,7 @@ def keeper(canvas, look=0, drawing=False, phase=0):
     p.line(points([(-61, 54 - lift), (-55, 60 - lift), (-45, 59 - lift)]), "#fff0a3", 2)
     p.line(points([(-65, 49 - lift), (-67, 45 - lift)]), "#74734c", 3)
     oval(-51, 51 - lift, -41, 61 - lift, skin)
+    p.line(points([(-44, 54 - lift), (-45, 58 - lift)]), "#c78c60", 1.2)
     # Ears, fur cap, heart-shaped face, and the Monkey King's golden circlet.
     oval(-39, -14, -19, 10, dark)
     oval(19, -14, 39, 10, dark)
@@ -166,9 +223,13 @@ def keeper(canvas, look=0, drawing=False, phase=0):
         "#fff0b2",
         3,
     )
+    p.line(points([(-24, -22), (-15, -24), (-9, -24)]), "#fff2b3", 1.4)
+    p.polygon(points([(0, -30), (3, -26), (0, -23), (-3, -26)]), "#4eaa93")
+    p.line(points([(-17, -14), (-12, -16), (-7, -15)]), "#985930", 1.4)
+    p.line(points([(7, -15), (12, -16), (16, -14)]), "#985930", 1.4)
     # White eyes remain distinct; pupils follow the nearby global cursor.
-    gx, gy = look * 2, 0
-    blink = bool(now and int(now * 10) % 57 == 0)
+    gx, gy = look * facing * 2, 0
+    blink = False
     for eye_x in (-10, 10):
         if blink:
             p.line([(cx + eye_x - 5, cy - 3), (cx + eye_x + 5, cy - 3)], dark, 2)
@@ -180,8 +241,10 @@ def keeper(canvas, look=0, drawing=False, phase=0):
     oval(14, 5, 23, 10, "#f4aa7c")
     oval(-3, 3, 3, 8, "#bd754a")
     p.line([(cx - 8, cy + 13), (cx, cy + 17), (cx + 8, cy + 13)], dark, 2)
-    # The cloud rides along with Blip, with a cool rim and warm highlights.
+    # Anchor the cloud independently; the rider can lean without deforming it.
+    p = _Brush(canvas, facing=facing, bob=bob * 0.23)
     oval(-67, 108, 69, 128, "#a4c6db")
+    oval(-54, 112, 56, 127, "#8eafd0")
     for box in (
         (-69, 98, -19, 123),
         (-44, 86, 12, 124),
@@ -195,3 +258,6 @@ def keeper(canvas, look=0, drawing=False, phase=0):
     p.line(
         [(cx + 15, cy + 114), (cx + 29, cy + 119), (cx + 47, cy + 115)], "#c0dce9", 2
     )
+    p.line(points([(-42, 104), (-34, 98), (-23, 97), (-17, 100)]), "#ffffff", 2)
+    p.line(points([(0, 109), (8, 105), (16, 106), (21, 110)]), "#ffffff", 1.8)
+    p.line(points([(-17, 120), (-5, 122), (12, 121)]), "#b3cde7", 1.6)
