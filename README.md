@@ -1,6 +1,6 @@
 # Blip 2.0 Alpha: The Cloud Room
 
-A small desktop companion with a banana in his hand. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
+A roaming desktop mascot with a banana in his hand. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
 
 ![Blip 2.0 Draw room showing a cloud and star made with Banana Ink](docs/blip-next-preview.png)
 
@@ -21,7 +21,7 @@ Use Python 3.10 or later with Tcl/Tk available. Windows and macOS use a Python d
 python -m blip_next.app
 ```
 
-The pet and local rooms add no Python package dependencies. To start still, append `--reduced-motion`. Click the pet to reopen the Cloud Room; choose **Quit** to shut both windows.
+Run `python -m pip install .` first to install the small display/tray dependencies. To launch still, append `--reduced-motion`. Click Blip for the head bubble, or right-click for the context menu. On Windows, choose **Close Blip** in the system tray to exit. An optional tool window opens only after you choose a tool.
 
 ### Optional local AI
 
@@ -47,6 +47,6 @@ python -m unittest -v
 python -m blip_next.app --version
 ```
 
-This alpha does not include the old system-tray, Gmail, or screen-capture integrations. Current movement is on the primary screen. The helper is available only in Blip, not as an observer inside other apps. Native installers and model quality/speed comparisons are separate work.
+This alpha restores the Windows tray for opening options or closing Blip. It does not include the old Gmail or screen-capture integrations. Current movement is on the primary screen. The helper is available only in Blip, not as an observer inside other apps. Native installers and model quality/speed comparisons are separate work.
 
 See [design notes](docs/design.md) for inspiration and verification boundaries.

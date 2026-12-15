@@ -4,12 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "blip-next"
-version = "2.0.0a1"
+version = "2.0.0a2"
 description = "A small desktop companion with a banana, a guessing deck, and opt-in research."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = []
+dependencies = [
+  "Pillow>=10.4,<14",
+  "pystray>=0.19.5,<0.20; sys_platform == 'win32'",
+]
 
 [project.gui-scripts]
 blip-next = "blip_next.app:main"

@@ -18,7 +18,43 @@ def run():
     errors = []
     root.report_callback_exception = lambda *args: errors.append(args)
     root.update()
-    assert root.winfo_ismapped() and app.pet.winfo_ismapped()
+    assert root.state() == "withdrawn" and not root.winfo_ismapped()
+    assert app.pet.winfo_ismapped() and app.pet_canvas.find_withtag("keeper")
+    assert (
+        app.cloud.winfo_ismapped() and app.cloud.winfo_rooty() < app.pet.winfo_rooty()
+    )
+    if len(sys.argv) > 2:
+        from PIL import ImageGrab, ImageStat
+
+        left = min(app.cloud.winfo_rootx(), app.pet.winfo_rootx())
+        top = app.cloud.winfo_rooty()
+        right = max(
+            app.cloud.winfo_rootx() + app.cloud.winfo_width(),
+            app.pet.winfo_rootx() + app.pet.winfo_width(),
+        )
+        bottom = app.pet.winfo_rooty() + app.pet.winfo_height()
+        with ImageGrab.grab(bbox=(left, top, right, bottom)) as pet:
+            assert max(ImageStat.Stat(pet).stddev) > 10
+            pet.save(Path(sys.argv[2]))
+    for shown in (False, True):
+        app.pet_canvas.event_generate("<ButtonPress-1>", x=78, y=65)
+        app.pet_canvas.event_generate("<ButtonRelease-1>", x=78, y=65)
+        root.update()
+        assert bool(app.cloud.winfo_ismapped()) == shown and not root.winfo_ismapped()
+    app.cloud_actions["Draw"].invoke()
+    root.update()
+    assert (
+        root.winfo_ismapped()
+        and app.pet.winfo_ismapped()
+        and not app.cloud.winfo_ismapped()
+    )
+    assert app.room == "Draw"
+    root.withdraw()
+    root.update()
+    assert not root.winfo_ismapped() and app.pet.winfo_ismapped()
+    app.reveal()
+    root.update()
+    assert root.winfo_ismapped()
 
     app.open_room("Guess")
     card = "a dragon"
@@ -66,7 +102,7 @@ def run():
     assert not errors, errors
     app.quit()
     print(
-        "PASS: Tk startup, guessing, banana drawing, focus, and opt-in search result rendering."
+        "PASS: mascot-first startup, cloud options above mascot, click to toggle cloud, explicit tools, guessing, banana drawing, focus, and opt-in search result rendering."
     )
 
 

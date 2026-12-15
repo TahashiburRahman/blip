@@ -142,3 +142,23 @@ class DrawingTests(TestCase):
         app.paths = [([(1, 2)], "#abc")]
         app.draw_next(0, 1, 11)
         self.assertEqual(app.paths, [([(1, 2)], "#abc")])
+
+
+class TrayCloseTests(TestCase):
+    def test_close_menu_event_exits_before_scheduling_a_tick(self):
+        app = App.__new__(App)
+        app.closed = False
+        app.tray_events = Mock()
+        app.tray_events.get_nowait.return_value = "quit"
+        app.quit = Mock()
+        app.tick()
+        app.quit.assert_called_once_with()
+
+    def test_shutdown_hides_tray_and_destroys_tk(self):
+        app = App.__new__(App)
+        app.tray, app.root = Mock(), Mock()
+        app.quit()
+        self.assertTrue(app.closed)
+        self.assertIs(app.tray.visible, False)
+        app.tray.stop.assert_called_once_with()
+        app.root.destroy.assert_called_once_with()

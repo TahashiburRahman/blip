@@ -5,18 +5,20 @@ import os
 import sys
 import tkinter as tk
 import webbrowser
-from concurrent.futures import ThreadPoolExecutor
 from queue import Empty, SimpleQueue
+from threading import Thread
 from urllib.parse import urlencode
 
 from .art import keeper
 from .engine import QUESTIONS, Focus, Guess, ask_local, clean_query, wiki_search
+from .native import ShapeAdapter
+from .tray import start_windows_tray
 
-VERSION = "2.0.0-alpha.1"
+VERSION = "2.0.0-alpha.2"
 BG, PANEL, INK, MUTED = "#11172a", "#1d2740", "#fff4d9", "#b6c5dc"
 GOLD, JADE, LILAC = "#ffca74", "#97dbc1", "#d5b9fc"
 HINTS = {
-    "Home": "Click the floating Blip to open the deck. Drag him to move; right-click for quick actions.",
+    "Home": "Click Blip to toggle his cloud. Drag him to move; right-click for quick actions.",
     "Guess": "Think of an animal, creature, machine, or object. Choose Not sure when a question does not fit.",
     "Draw": "Drag with the banana, or let Blip draw a cloud for you. Drawings stay in this session.",
     "Ask": "Ask sends your prompt only to the local Ollama service. Search and Research send the query to Wikipedia.",
@@ -57,18 +59,18 @@ DOODLES = (
 class App:
     def __init__(self, root, quiet=False):
         self.root = root
+        self.root.withdraw()  # Launch the pet, not the optional tool window.
         self.focus = Focus()
         self.guess = Guess()
-        self.room, self.mode = "Home", "Perch"
+        self.room, self.mode = "Home", "Roam"
         self.quiet = quiet
         self.closed, self.busy = False, False
         self.drag, self.manual_stroke = None, None
         self.pet_size = (156, 144)
         self.last_xy, self.direction, self.draw_phase = None, 1, 0
-        self.executor = ThreadPoolExecutor(
-            max_workers=1, thread_name_prefix="blip-request"
-        )
         self.responses = SimpleQueue()
+        self.tray_events = SimpleQueue()
+        self.tray = None
         self.paths = []
         self.draw_generation = 0
         self.status = tk.StringVar(value="Ready")
@@ -101,24 +103,27 @@ class App:
 
         self.pet = tk.Toplevel(root)
         self.pet.withdraw()
+        self.pet.title("Blip mascot")
         self.pet.overrideredirect(True)
         self.pet.attributes("-topmost", True)
-        pet_bg = "#030102" if sys.platform == "win32" else BG
-        if sys.platform == "win32":
-            try:
-                self.pet.attributes("-transparentcolor", pet_bg)
-            except tk.TclError:
-                pet_bg = BG
+        pet_bg = "#030102"
         self.pet_canvas = tk.Canvas(
             self.pet, width=156, height=144, highlightthickness=0, bg=pet_bg
         )
         self.pet_canvas.pack()
+        self.pet_shape = ShapeAdapter(self.pet_canvas, *self.pet_size)
+        self.pet.bind("<Map>", self.on_pet_map)
         self.pet_canvas.bind("<ButtonPress-1>", self.pet_press)
         self.pet_canvas.bind("<B1-Motion>", self.pet_move)
         self.pet_canvas.bind("<ButtonRelease-1>", self.pet_release)
         self.pet_canvas.bind("<Button-3>", self.pet_menu)
         self.menu = tk.Menu(self.pet, tearoff=False)
-        self.menu.add_command(label="Open Cloud Room", command=self.reveal)
+        self.menu.add_command(label="Open tools", command=self.reveal)
+        for room in ("Guess", "Draw", "Ask"):
+            self.menu.add_command(
+                label=room, command=lambda name=room: self.reveal_room(name)
+            )
+        self.menu.add_separator()
         for mode in ("Perch", "Roam", "Follow cursor"):
             self.menu.add_command(
                 label=mode, command=lambda value=mode: self.set_mode(value)
@@ -128,9 +133,15 @@ class App:
             label="Cloud Focus • 25m", command=lambda: self.start_focus(25)
         )
         self.menu.add_command(label="Quit Blip", command=self.quit)
+        self.cloud_open = False
+        self.make_cloud(pet_bg)
         self.place_pet(30, self.pet.winfo_screenheight() - 220)
+        keeper(self.pet_shape)
+        self.pet_shape.apply(self.pet)
         self.pet.deiconify()
         self.open_room("Home")
+        if sys.platform == "win32":
+            self.tray = start_windows_tray(self.tray_events)
         self.tick()
 
     def label(
@@ -167,9 +178,139 @@ class App:
             takefocus=True,
         )
 
+    def on_pet_map(self, event):
+        if event.widget is self.pet:
+            self.pet_shape.apply(self.pet)
+
+    def on_cloud_map(self, event):
+        if event.widget is self.cloud:
+            self.cloud_shape.apply(self.cloud)
+
+    def make_cloud(self, transparent_bg):
+        cloud = self.cloud = tk.Toplevel(self.root)
+        cloud.withdraw()
+        cloud.title("Blip cloud options")
+        cloud.overrideredirect(True)
+        cloud.attributes("-topmost", True)
+        paper = "#fff1d6"
+        surface = tk.Canvas(
+            cloud, width=244, height=135, bg=transparent_bg, highlightthickness=0
+        )
+        surface.pack()
+        self.cloud_shape = ShapeAdapter(surface, 244, 135)
+        cloud.bind("<Map>", self.on_cloud_map)
+        self.cloud_shape.create_polygon(
+            17,
+            97,
+            5,
+            87,
+            5,
+            34,
+            14,
+            18,
+            35,
+            12,
+            48,
+            3,
+            79,
+            6,
+            96,
+            2,
+            150,
+            2,
+            170,
+            9,
+            196,
+            6,
+            224,
+            15,
+            239,
+            33,
+            239,
+            85,
+            232,
+            100,
+            213,
+            110,
+            137,
+            110,
+            119,
+            132,
+            110,
+            111,
+            33,
+            111,
+            fill=paper,
+        )
+        surface.create_text(
+            122,
+            24,
+            text="WHAT SHALL WE DO?",
+            fill="#50435d",
+            font=("TkDefaultFont", 9, "bold"),
+        )
+        self.cloud_actions = {}
+        actions = (
+            ("Ask", lambda: self.reveal_room("Ask")),
+            ("Guess", lambda: self.reveal_room("Guess")),
+            ("Draw", lambda: self.reveal_room("Draw")),
+            ("Focus 25m", self.cloud_focus),
+        )
+        for index, (label, command) in enumerate(actions):
+            btn = tk.Button(
+                surface,
+                text=label,
+                command=command,
+                bg="#ebe1cb",
+                fg=BG,
+                activebackground=JADE,
+                activeforeground=BG,
+                relief="flat",
+                takefocus=True,
+                highlightthickness=1,
+                highlightbackground=paper,
+                highlightcolor="#80619f",
+            )
+            surface.create_window(
+                70 + (index % 2) * 104,
+                51 + (index // 2) * 33,
+                width=93,
+                height=28,
+                window=btn,
+            )
+            self.cloud_actions[label] = btn
+        cloud.bind("<Escape>", lambda _event: self.hide_cloud())
+
+    def place_cloud(self):
+        x, y = self.last_xy
+        screen = self.pet.winfo_screenwidth()
+        left = max(0, min(max(0, screen - 244), x + (self.pet_size[0] - 244) // 2))
+        self.cloud.geometry(f"244x135+{left}+{max(0, y - 134)}")
+
+    def show_cloud(self):
+        self.cloud_open = True
+        self.place_pet(*self.last_xy)
+        self.place_cloud()
+        self.cloud_shape.apply(self.cloud)
+        self.cloud.deiconify()
+        self.cloud.lift()
+
+    def hide_cloud(self):
+        self.cloud_open = False
+        self.cloud.withdraw()
+
+    def cloud_focus(self):
+        self.hide_cloud()
+        self.start_focus(25)
+
     def reveal(self):
+        self.hide_cloud()
         self.root.deiconify()
         self.root.lift()
+
+    def reveal_room(self, name):
+        self.open_room(name)
+        self.reveal()
 
     def show_hint(self):
         self.status.set(HINTS[self.room])
@@ -428,7 +569,12 @@ class App:
             return
         self.set_busy(True)
         self.show_response("Working…", [])
-        self.executor.submit(self.run_request, kind, model, query)
+        Thread(
+            target=self.run_request,
+            args=(kind, model, query),
+            daemon=True,
+            name="Blip request",
+        ).start()
 
     def run_request(self, kind, model, query):
         results = []
@@ -471,10 +617,13 @@ class App:
         w, h = self.pet_size
         bounds = self.pet.winfo_screenwidth(), self.pet.winfo_screenheight()
         x = max(0, min(max(0, bounds[0] - w), int(x)))
-        y = max(0, min(max(0, bounds[1] - h), int(y)))
+        floor = 134 if self.cloud_open and bounds[1] >= h + 134 else 0
+        y = max(floor, min(max(0, bounds[1] - h), int(y)))
         if (x, y) != self.last_xy:
             self.last_xy = (x, y)
             self.pet.geometry(f"{w}x{h}+{x}+{y}")
+            if self.cloud_open:
+                self.place_cloud()
 
     def pet_press(self, e):
         self.drag = (e.x_root, e.y_root, *self.last_xy, False)
@@ -491,7 +640,7 @@ class App:
 
     def pet_release(self, e):
         if self.drag and not self.drag[-1]:
-            self.reveal()
+            self.hide_cloud() if self.cloud_open else self.show_cloud()
         self.drag = None
 
     def pet_menu(self, e):
@@ -503,6 +652,20 @@ class App:
     def tick(self):
         if self.closed:
             return
+        for _ in range(10):
+            try:
+                tray_action = self.tray_events.get_nowait()
+            except Empty:
+                break
+            if tray_action == "quit":
+                self.quit()
+                return
+            if tray_action == "options":
+                self.show_cloud()
+            if tray_action == "tray_unavailable":
+                self.status.set(
+                    "Tray unavailable. Right-click Blip and choose Quit Blip."
+                )
         if self.focus.poll():
             self.status.set("Focus complete. Take a stretch if you like.")
         left = self.focus.remaining()
@@ -518,7 +681,7 @@ class App:
             self.set_busy(False)
             self.show_response(*response)
         active = not self.quiet and left is None and self.drag is None
-        if active and self.mode != "Perch":
+        if active and not self.cloud_open and self.mode != "Perch":
             x, y = self.last_xy
             if self.mode == "Roam":
                 if x <= 0 or x >= max(0, self.pet.winfo_screenwidth() - 156):
@@ -539,14 +702,26 @@ class App:
         )
         pose = (look, bool(self.draw_phase))
         if getattr(self, "last_pose", None) != pose:
-            self.pet_canvas.delete("keeper")
-            keeper(self.pet_canvas, look=look, drawing=pose[1])
+            self.pet_shape.reset()
+            keeper(self.pet_shape, look=look, drawing=pose[1])
+            self.pet_shape.apply(self.pet)
             self.last_pose = pose
         self.root.after(110 if active else 180, self.tick)
 
     def quit(self):
         self.closed = True
-        self.executor.shutdown(wait=False, cancel_futures=True)
+        if self.tray is not None:
+            try:
+                self.tray.visible = False
+                self.tray.stop()
+            except (RuntimeError, OSError):
+                pass
+        for shape in (
+            getattr(self, "cloud_shape", None),
+            getattr(self, "pet_shape", None),
+        ):
+            if shape is not None:
+                shape.close()
         self.root.destroy()
 
 
