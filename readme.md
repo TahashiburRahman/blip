@@ -1,21 +1,19 @@
 # Blip
 
-A tiny Sun Wukong for your desktop. He rides a cloud, cracks jokes, and keeps you company while you focus.
+A tiny Sun Wukong for your desktop. He roams on a cloud, carries a banana, and keeps his tools in the bubble above his head.
 
-**[Download Blip v0.1.1 for Windows x64](https://github.com/TahashiburRahman/blip/releases/download/v0.1.1/Blip-v0.1.1-windows-x86_64.zip)** · [Latest release and other platforms](https://github.com/TahashiburRahman/blip/releases/latest)
+## Try the new Blip 2.0 preview
 
-![Blip demo: a bounce, a message, and the Cloud Focus timer](docs/images/blip-demo.gif)
+**[↓ Download Blip 2.0 Alpha.6 for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/actions/runs/49461980944/artifacts/16843780293)**
 
-[Watch or download the 6-second MP4](https://raw.githubusercontent.com/TahashiburRahman/blip/main/docs/images/blip-demo.mp4) · Recorded from the app on an isolated Linux display.
+Extract the **whole ZIP**, then run **`BlipNext.exe`**. Keep `_internal` beside it. No Python or Ollama is needed to try the mascot. GitHub sign-in is required; this unsigned preview download expires December 22, 2026.
 
-## First run
+![Blip 2.0 after clicking Wukong to open his cloud](https://raw.githubusercontent.com/TahashiburRahman/blip/redesign/blip-2/docs/blip-mascot.png)
 
-On Windows, **extract the entire ZIP**, then open `Blip/Blip.exe`. Keep the `_internal` folder next to it. No separate Python install is needed.
+**Click Wukong** to open the cloud. Try **Draw**, **Guess**, **Focus**, or **Ask** without opening a separate Blip window. To quit, choose **Close Blip** from the Windows system tray.
 
-- **Click Blip** for encouragement. **Right-click** Blip or use the tray icon for jokes, mood check-ins, and the menu.
-- **Cloud Focus** keeps Blip still for 5 or 25 minutes. Click him to check the time left.
-- **Pause motion** keeps him still without a timer. **Quit** exits; closing just hides him.
+[Preview guide and screenshots](https://github.com/TahashiburRahman/blip/tree/redesign/blip-2#readme) · [Build and test results](https://github.com/TahashiburRahman/blip/actions/runs/49461980944) · [Other preview builds](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2)
 
-No account is needed for the pet. Gmail alerts are optional and off by default. Screenshots are taken only on request.
+### Looking for the older stable version?
 
-[Setup, privacy, and troubleshooting](docs/user-guide.md) · [What's new](CHANGELOG.md) · [Report a bug](https://github.com/TahashiburRahman/blip/issues) · [MIT license](LICENSE)
+[Blip v0.1.1](https://github.com/TahashiburRahman/blip/releases/tag/v0.1.1) is the older build GitHub marks **Latest**. It opens as `Blip.exe`, not `BlipNext.exe`. [Stable setup and privacy guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
