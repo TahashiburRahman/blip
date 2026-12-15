@@ -2,9 +2,11 @@
 
 A roaming desktop mascot with a banana in his hand. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
 
-![Blip 2.0 Draw room showing a cloud and star made with Banana Ink](docs/blip-next-preview.png)
+![Blip on the desktop with the options cloud above his head](docs/blip-mascot.png)
 
-*Actual Blip 2.0 Alpha capture from the Linux GUI test.*
+*Actual Linux test capture after clicking Blip. On launch the cloud is closed.*
+
+[Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [See the optional drawing room](docs/blip-next-preview.png)
 
 | Room | Try it |
 | --- | --- |
@@ -21,7 +23,7 @@ Use Python 3.10 or later with Tcl/Tk available. Windows and macOS use a Python d
 python -m blip_next.app
 ```
 
-Run `python -m pip install .` first to install the small display/tray dependencies. To launch still, append `--reduced-motion`. Click Blip for the head bubble, or right-click for the context menu. On Windows, choose **Close Blip** in the system tray to exit. An optional tool window opens only after you choose a tool.
+On Windows you can use the **Windows alpha build artifact** linked above. Extract the entire ZIP, run `BlipNext.exe`, and leave `_internal` beside it. To run from source on any supported test platform, run `python -m pip install .` first, then use the command above. To launch still, append `--reduced-motion`. Click Blip for the head bubble, or right-click for the context menu. On Windows, choose **Close Blip** in the system tray to exit. An optional tool window opens only after you choose a tool.
 
 ### Optional local AI
 
