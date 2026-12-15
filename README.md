@@ -12,7 +12,7 @@ The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue
 
 Gold stitching, a jade clasp, staff rings and cloud highlights retain the original Wukong silhouette. Blip accelerates and brakes instead of snapping direction; the scarf follows a fraction later. The banana stays visible and lifts when he draws.
 
-[Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [Watch Blip roam](docs/blip-motion.gif) · [Design notes](docs/design.md)
+[Download Alpha.6 for Windows x64](https://github.com/TahashiburRahman/blip/actions/runs/49461980944/artifacts/16843780293) · [Watch Blip roam](docs/blip-motion.gif) · [Design notes](docs/design.md)
 
 | Room | Try it |
 | --- | --- |
@@ -23,7 +23,11 @@ Gold stitching, a jade clasp, staff rings and cloud highlights retain the origin
 
 ## Quick start
 
-Open the [alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2), select a passing run, and download the **Windows x64** ZIP (GitHub sign-in required). Extract the whole ZIP, then run `BlipNext.exe` with `_internal` beside it. Alpha builds are unsigned.
+1. [Download the Alpha.6 Windows x64 ZIP](https://github.com/TahashiburRahman/blip/actions/runs/49461980944/artifacts/16843780293). It requires GitHub sign-in and expires December 22, 2026.
+2. Extract the **entire** ZIP. Run `BlipNext.exe` from the extracted folder, with `_internal` beside it. No Python, installer, or Ollama is needed to try the mascot. The preview is unsigned; on a managed PC, follow your organization's software policy.
+3. Confirm that only Wukong appears. Click him, choose **Draw**, go back with **‹ All tools**, then choose **Ask**. Both tools should stay in the same cloud. To exit completely, choose **Close Blip** from the Windows system tray.
+
+[All alpha build runs](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2)
 
 Click Blip for his options, right-click for the context menu, or choose **Close Blip** in the Windows system tray. Use **‹ All tools** to return to the four choices, or **Close** / `Esc` to tuck the bubble away.
 
@@ -40,11 +44,15 @@ Use `--reduced-motion` to launch without roaming.
 
 Install [Ollama](https://docs.ollama.com/quickstart), start it locally, and install a model that fits your machine. Check its exact name using `ollama list`, then set `BLIP_LOCAL_MODEL` before starting Blip. No model is bundled or downloaded by Blip.
 
-**PowerShell**
+**Windows ZIP:** Open PowerShell in the extracted folder and launch the EXE from that same session:
+
 ```powershell
+ollama list
 $env:BLIP_LOCAL_MODEL = "your-installed-model"
-python -m blip_next.app
+.\BlipNext.exe
 ```
+
+Replace `your-installed-model` with the exact name from `ollama list`. For a source checkout, replace the last line with `python -m blip_next.app`. To try **Search** without Ollama, open **Ask** and click **Search**.
 
 **Search** and **Research** send the query to English Wikipedia only after you click the button. Local inference uses loopback, not a cloud API key; Ollama's own configuration is separate. Model answers can be wrong. Source buttons copy Wikipedia links. Nothing is searched in the background, and the app does not read other windows, messages, or files.
 
