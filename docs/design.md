@@ -16,3 +16,7 @@ Sources: [Microsoft Agent animation catalog](https://learn.microsoft.com/en-us/w
 Security boundaries: search is user initiated, outbound redirect following is disabled, local inference uses loopback without environment proxies, provider responses are capped, sources are displayed as plain text, and model output does not execute tools. Real accounts, private documents, and production services are not needed for tests.
 
 The new feature set doesn't establish that 2.0 is faster or that its answers are better than the stable release. That requires a same-device benchmark and a named local model.
+
+## Alpha.4 motion and art contract
+
+Keep the original circlet, red scarf, staff and blue cloud. The opposite hand holds the banana; the drawing pose lifts it. Keep startup mascot-only, with no options cloud until the mascot is clicked. Focus, reduced motion and dragging stop roaming. When roaming, use monotonic time, bounded updates and eased edge turns rather than pixels per callback. Body lean, cloth lag and cloud bob are separate, bounded pose channels. The animation preview is captured from the live Linux test canvas. The Windows packaged startup smoke test is separate from on-device tray and display scaling checks.

@@ -4,7 +4,11 @@ The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue
 
 ![Blip on the desktop with the options cloud above his head](docs/blip-mascot.png)
 
-*Actual Alpha.3 capture after clicking Blip. The options cloud is closed on launch.*
+*The polished Alpha.4 mascot after clicking Blip. The options cloud stays closed on launch.*
+
+![Blip eases to the edge and turns back, with a delayed scarf swing](docs/blip-motion.gif)
+
+Gold stitching, a jade clasp, staff rings and cloud highlights retain the original Wukong silhouette. Blip accelerates and brakes instead of snapping direction; the scarf follows a fraction later. The banana stays visible and lifts when he draws.
 
 [Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [See the optional drawing room](docs/blip-next-preview.png)
 
