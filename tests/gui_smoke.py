@@ -20,6 +20,10 @@ def run():
     root.update()
     assert root.state() == "withdrawn" and not root.winfo_ismapped()
     assert app.pet.winfo_ismapped() and app.pet_canvas.find_withtag("keeper")
+    assert not app.cloud.winfo_ismapped() and app.mode == "Roam"
+    app.pet_canvas.event_generate("<ButtonPress-1>", x=78, y=65)
+    app.pet_canvas.event_generate("<ButtonRelease-1>", x=78, y=65)
+    root.update()
     assert (
         app.cloud.winfo_ismapped() and app.cloud.winfo_rooty() < app.pet.winfo_rooty()
     )

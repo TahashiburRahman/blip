@@ -3,7 +3,7 @@
 import subprocess
 import sys
 import time
-from ctypes import POINTER, WINFUNCTYPE, byref, create_unicode_buffer, windll
+from ctypes import POINTER, WINFUNCTYPE, byref, c_int, create_unicode_buffer, windll
 from ctypes.wintypes import BOOL, DWORD, HWND, LPARAM, LPWSTR
 from pathlib import Path
 
@@ -12,7 +12,7 @@ CALLBACK = WINFUNCTYPE(BOOL, HWND, LPARAM)
 user.EnumWindows.argtypes = (CALLBACK, LPARAM)
 user.GetWindowThreadProcessId.argtypes = (HWND, POINTER(DWORD))
 user.IsWindowVisible.argtypes = (HWND,)
-user.GetWindowTextW.argtypes = (HWND, LPWSTR, int)
+user.GetWindowTextW.argtypes = (HWND, LPWSTR, c_int)
 
 
 def visible_titles(pid):
