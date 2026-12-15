@@ -204,6 +204,7 @@ class App:
         self.cloud_actions = {}
         self.detail = None
         self.cloud_size = size
+        self.outline_state = None
         self.cloud_surface.configure(width=size[0], height=size[1])
         self.cloud_shape.reset(size)
 
@@ -281,6 +282,13 @@ class App:
         width, height = self.cloud_size
         screen = self.pet.winfo_screenwidth()
         left = max(0, min(max(0, screen - width), x + (self.pet_size[0] - width) // 2))
+        if self.detail is not None:
+            tail = max(55, min(width - 55, x + self.pet_size[0] // 2 - left))
+            state = width, height, tail
+            if state != self.outline_state:
+                self.paint_detail_outline(width, height, tail)
+                self.outline_state = state
+                self.cloud_shape.apply(self.cloud)
         self.cloud.geometry(f"{width}x{height}+{left}+{max(0, y - height + 1)}")
 
     def show_cloud(self):
@@ -335,6 +343,10 @@ class App:
         width = self.cloud_size[0]
         self.cloud_size = width, height
         self.cloud_surface.configure(height=height)
+        self.detail.place_configure(height=height - 65)
+        self.refresh_cloud()
+
+    def paint_detail_outline(self, width, height, tail):
         self.cloud_shape.reset((width, height))
         mid = width // 2
         shape = [
@@ -343,9 +355,13 @@ class App:
             (5, 42),
             (11, 25),
             (28, 14),
-            (55, 9),
-            (mid - 32, 4),
-            (mid + 44, 7),
+            (53, 14),
+            (mid - 102, 9),
+            (mid - 73, 11),
+            (mid - 42, 4),
+            (mid + 19, 4),
+            (mid + 51, 11),
+            (mid + 80, 8),
             (width - 49, 8),
             (width - 24, 13),
             (width - 9, 25),
@@ -353,14 +369,12 @@ class App:
             (width - 5, height - 50),
             (width - 17, height - 34),
             (width - 35, height - 29),
-            (mid + 16, height - 29),
-            (mid - 4, height - 7),
-            (mid - 12, height - 29),
+            (tail + 16, height - 29),
+            (tail - 4, height - 7),
+            (tail - 12, height - 29),
             (35, height - 29),
         ]
         self.paint_outline(shape)
-        self.detail.place_configure(height=height - 65)
-        self.refresh_cloud()
 
     def fit_detail(self):
         self.cloud.update_idletasks()

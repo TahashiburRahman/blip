@@ -85,6 +85,31 @@ def stress_drawing(root, app):
     )
 
 
+def capture_cloud(app, destination):
+    from PIL import Image, ImageGrab, ImageStat
+
+    cloud, pet = app.cloud, app.pet
+    left = min(cloud.winfo_rootx(), pet.winfo_rootx())
+    top = cloud.winfo_rooty()
+    right = max(
+        cloud.winfo_rootx() + cloud.winfo_width(),
+        pet.winfo_rootx() + pet.winfo_width(),
+    )
+    bottom = pet.winfo_rooty() + pet.winfo_height()
+    with ImageGrab.grab(bbox=(left, top, right, bottom)) as image:
+        assert max(ImageStat.Stat(image).stddev) > 10
+        matte = Image.new("L", image.size)
+        for top_level, painter in [(cloud, app.cloud_shape), (pet, app.pet_shape)]:
+            matte.paste(
+                painter.mask,
+                (top_level.winfo_rootx() - left, top_level.winfo_rooty() - top),
+                painter.mask,
+            )
+        clean = Image.new("RGB", image.size, "#182638")
+        clean.paste(image.convert("RGB"), mask=matte)
+        clean.save(destination)
+
+
 def assert_in_cloud(root, app, cloud):
     assert cloud is app.cloud and cloud.winfo_ismapped() and app.pet.winfo_ismapped()
     assert root.state() == "withdrawn" and not root.winfo_ismapped()
@@ -120,18 +145,7 @@ def run():
         app.cloud.winfo_ismapped() and app.cloud.winfo_rooty() < app.pet.winfo_rooty()
     )
     if len(sys.argv) > 2:
-        from PIL import ImageGrab, ImageStat
-
-        left = min(app.cloud.winfo_rootx(), app.pet.winfo_rootx())
-        top = app.cloud.winfo_rooty()
-        right = max(
-            app.cloud.winfo_rootx() + app.cloud.winfo_width(),
-            app.pet.winfo_rootx() + app.pet.winfo_width(),
-        )
-        bottom = app.pet.winfo_rooty() + app.pet.winfo_height()
-        with ImageGrab.grab(bbox=(left, top, right, bottom)) as pet:
-            assert max(ImageStat.Stat(pet).stddev) > 10
-            pet.save(Path(sys.argv[2]))
+        capture_cloud(app, Path(sys.argv[2]))
     for shown in (False, True):
         app.pet_canvas.event_generate("<ButtonPress-1>", x=78, y=65)
         app.pet_canvas.event_generate("<ButtonRelease-1>", x=78, y=65)
@@ -143,6 +157,14 @@ def run():
     assert app.room == "Draw"
     assert_in_cloud(root, app, cloud)
     assert app.cloud.winfo_width() > 244
+    assert (
+        abs(
+            cloud.winfo_rootx()
+            + app.outline_state[2]
+            - (app.pet.winfo_rootx() + app.pet_size[0] // 2)
+        )
+        <= 1
+    )
     app.back_to_cloud()
     root.update()
     assert_in_cloud(root, app, cloud)
@@ -168,17 +190,7 @@ def run():
     assert not app.draw_phase and len(app.paths) == 2
     assert len(app.paper.find_withtag("ink")) == 2
     if len(sys.argv) > 1:
-        from PIL import ImageGrab
-
-        left = min(cloud.winfo_rootx(), app.pet.winfo_rootx())
-        top = cloud.winfo_rooty()
-        right = max(
-            cloud.winfo_rootx() + cloud.winfo_width(),
-            app.pet.winfo_rootx() + app.pet.winfo_width(),
-        )
-        bottom = app.pet.winfo_rooty() + app.pet.winfo_height()
-        with ImageGrab.grab(bbox=(left, top, right, bottom)) as im:
-            im.save(Path(sys.argv[1]))
+        capture_cloud(app, Path(sys.argv[1]))
 
     stress_drawing(root, app)
     app.back_to_cloud()
