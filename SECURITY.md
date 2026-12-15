@@ -1,7 +1,5 @@
-# Security reports
+# Security
 
-The latest published release is the supported version. Fixes are delivered through new releases; update before reporting a problem.
+Please use this repository’s **Security → Report a vulnerability** option if available. Do not post suspected vulnerabilities, credentials, or private data in public issues.
 
-For a sensitive vulnerability, use the repository's private vulnerability reporting option when available. Otherwise open a minimal issue asking the maintainer for a private reporting channel, without exploit details or private data. Do not post passwords, email contents, screen captures, or authentication tokens in a public issue.
-
-Include the affected version, operating system, steps to reproduce, and a description of the impact. Blip does not collect telemetry or upload screenshots. Gmail access is optional and uses credentials supplied by the user. Third-party dependencies have their own maintainers and licenses.
+The Windows beta is unsigned. Verify the ZIP against `SHA256SUMS` on its GitHub release. Search and Research only send your query to English Wikipedia when selected. Ask local connects to the Ollama service on loopback and does not execute tools.
