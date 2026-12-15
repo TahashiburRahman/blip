@@ -24,6 +24,14 @@ Pick the platform download, not GitHub's **Source code** ZIP. The desktop bundle
 - **Check in on me** lets you choose one of three moods. Blip answers in a short speech bubble.
 - **Show Blip** brings the companion back if you close or hide it. Choose **Quit** to exit completely. The transparent space around Blip is intended to let clicks reach your other apps.
 
+### Cloud Focus in action
+
+![Blip shows the time remaining in a Cloud Focus session](docs/images/blip-cloud-focus.png)
+
+*Captured from Blip v0.1.1 on a clean Linux test display.*
+
+### Mood check-in
+
 ![Blip's check-in bubble with three mood buttons](docs/images/blip-checkin.png)
 
 ## Optional features and privacy
