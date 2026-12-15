@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PIL import Image, ImageDraw
 
@@ -45,6 +45,91 @@ class MotionTests(unittest.TestCase):
         self.assertAlmostEqual(main.bounce_height(0.62), 0)
         self.assertAlmostEqual(main.bounce_height(0.76), 14)
         self.assertEqual(main.bounce_height(1), 0)
+
+
+class ReducedMotionTests(unittest.TestCase):
+    def setUp(self):
+        self.app = app = main.Blip.__new__(main.Blip)
+        app.root = Mock()
+        app.native = Mock(cocoa=False)
+        app.visible, app.running, app.capture_busy = True, True, False
+        app.motion_paused, app.menu_open = True, False
+        app.bubble, app.checkin, app.bubble_until = "", False, 0
+        app.last_tick, app.jump_start, app.x, app.direction = 9.0, -10.0, 20, 1
+        app.work = main.Rect(0, 0, 1000, 700)
+        app._draw = Mock()
+        app._position = Mock()
+        app._update_menu = Mock()
+
+    def test_startup_flag_is_opt_in(self):
+        self.assertFalse(main.parse_args([]).reduced_motion)
+        self.assertTrue(main.parse_args(["--reduced-motion"]).reduced_motion)
+
+    def test_static_idle_does_not_redraw_or_rebuild_hit_mask(self):
+        app = self.app
+        for now in (10, 10.1, 10.2):
+            with patch.object(main.time, "monotonic", return_value=now):
+                app._animate()
+                app._track_cursor()
+        self.assertEqual(app.x, 20)
+        app._draw.assert_not_called()
+        app._position.assert_not_called()
+        app.native.shape_canvas.assert_not_called()
+        app.root.winfo_pointerxy.assert_not_called()
+
+    def test_bubble_expiry_draws_once_and_motion_resumes(self):
+        app = self.app
+        app.hit_mask = Mock()
+        app.bubble, app.checkin, app.bubble_until = "Ready?", True, 10.0
+        with patch.object(main.time, "monotonic", return_value=10.0):
+            app._animate()
+            app._animate()
+            app._draw.assert_called_once_with(10.0)
+            app.native.shape_canvas.assert_called_once_with(app.hit_mask)
+            self.assertEqual((app.bubble, app.checkin), ("", False))
+            app.toggle_motion()
+        with patch.object(main.time, "monotonic", return_value=10.1):
+            app._animate()
+        self.assertFalse(app.motion_paused)
+        self.assertGreater(app.x, 20)
+
+    def test_user_message_and_click_work_while_paused(self):
+        app = self.app
+        app.hit_mask = Mock()
+        app.root.state.return_value = "normal"
+        app.mood_buttons = []
+        app._hit = Mock(return_value=True)
+        self.assertEqual(app._left_click(Mock(x=20, y=50)), "break")
+        self.assertIn(app.bubble, main.ENCOURAGEMENTS)
+        self.assertEqual(app.jump_start, -10.0)
+        app._draw.assert_called_once()
+
+
+
+class ScreenPreviewTests(unittest.TestCase):
+    def test_close_discards_image_and_cancels_resize(self):
+        app = main.Blip.__new__(main.Blip)
+        app.root = Mock()
+        app.work = main.Rect(0, 0, 1000, 700)
+        window, picture = Mock(), Mock()
+        window.after.return_value = "preview-redraw"
+        snapshot = Image.new("RGB", (10, 10), "gold")
+        with patch.object(main.tk, "Toplevel", return_value=window), \
+             patch.object(main.tk, "Label", return_value=picture), \
+             patch.object(main, "ttk", Mock()):
+            app._screen_preview(snapshot)
+        self.assertIs(app.preview_window, window)
+        window.protocol.assert_called_once_with("WM_DELETE_WINDOW", window.destroy)
+        resize = picture.bind.call_args.args[1]
+        resize(Mock())
+        handlers = dict(call.args for call in window.bind.call_args_list)
+        handlers["<Destroy>"](Mock(widget=picture))
+        self.assertIs(app.preview_window, window)
+        handlers["<Destroy>"](Mock(widget=window))
+        app.root.after_cancel.assert_called_once_with("preview-redraw")
+        self.assertIsNone(app.preview_window)
+        with self.assertRaises(ValueError):
+            snapshot.getpixel((0, 0))
 
 
 class MaskTests(unittest.TestCase):
@@ -267,8 +352,13 @@ class DesktopTests(unittest.TestCase):
             with Image.open(path) as saved:
                 self.assertEqual(saved.size, snapshot.size)
                 self.assertEqual(saved.tobytes(), snapshot.tobytes())
-        app.preview_window.destroy()
-        app.preview_window = None
+        preview = app.preview_window
+        self.root.tk.call(preview.protocol("WM_DELETE_WINDOW"))
+        self.pump(0.15)
+        self.assertIsNone(app.preview_window)
+        self.assertFalse(preview.winfo_exists())
+        with self.assertRaises(ValueError):
+            snapshot.getpixel((0, 0))
 
     def test_08_screen_capture_available_in_this_session(self):
         snapshot = main.ImageGrab.grab(all_screens=True) if sys.platform == "win32" else main.ImageGrab.grab()

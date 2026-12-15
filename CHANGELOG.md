@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add Pause motion to both menus and a `--reduced-motion` launch option. A still Blip remains interactive and is redrawn only when needed.
+- Closing a screenshot preview now cancels its pending redraw and discards the captured image instead of hiding it.
+
 ## 0.1.0 — 2026-11-25
 
 - Initial Sun Wukong desktop companion with Canvas artwork and optional PNG spritesheets.

@@ -633,6 +633,7 @@ class Blip:
         self.gmail_password = os.getenv("BLIP_GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
         self.settings_window, self.preview_window = None, None
         self.capture_busy, self.menu_open = False, False
+        self.motion_paused = args.reduced_motion
         self.bubble, self.bubble_until, self.checkin = "", 0.0, False
         self.direction, self.gaze = 1, (0.0, 0.0)
         self.jump_start, self.last_tick = -10.0, time.monotonic()
@@ -659,7 +660,7 @@ class Blip:
         self.root.deiconify()
         self.root.update_idletasks()
         self.native.mapped()
-        self.root.after(FRAME_MS, self._animate)
+        self.root.after(POINTER_MS if self.motion_paused else FRAME_MS, self._animate)
         self.root.after(POINTER_MS, self._track_cursor)
         self.root.after(50, self._drain_events)
         self.root.after(3000, self._refresh_workarea)
@@ -686,6 +687,8 @@ class Blip:
         self.menu.add_command(label="Look at screen…", command=self.look_at_screen)
         self.show_var = tk.BooleanVar(value=True)
         self.menu.add_checkbutton(label="Show Blip", variable=self.show_var, command=self.toggle_visible)
+        self.motion_var = tk.BooleanVar(value=self.motion_paused)
+        self.menu.add_checkbutton(label="Pause motion", variable=self.motion_var, command=self.toggle_motion)
         self.menu.add_separator()
         self.menu.add_command(label="Quit", command=self.quit)
         self.menu.bind("<Unmap>", lambda event: setattr(self, "menu_open", False))
@@ -723,6 +726,8 @@ class Blip:
             pystray.MenuItem("Look at screen…", post("look_at_screen")),
             pystray.MenuItem("Show Blip", post("toggle_visible"), default=True,
                              checked=lambda item: self.visible),
+            pystray.MenuItem("Pause motion", post("toggle_motion"),
+                             checked=lambda item: self.motion_paused),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", post("quit")),
         )
@@ -747,6 +752,7 @@ class Blip:
     def _update_menu(self):
         self.email_var.set(self.email_enabled)
         self.show_var.set(self.visible)
+        self.motion_var.set(self.motion_paused)
         if self.tray_ready:
             try:
                 self.tray.update_menu()
@@ -773,19 +779,40 @@ class Blip:
             return
         now = time.monotonic()
         elapsed, self.last_tick = min(now - self.last_tick, 0.1), now
-        if self.bubble and now >= self.bubble_until:
+        expired = bool(self.bubble and now >= self.bubble_until)
+        if expired:
             self.bubble, self.checkin = "", False
         if self.visible and not self.capture_busy:
-            if not self.bubble and not self.menu_open and now - self.jump_start >= 0.9:
-                self.x, self.direction = walk_step(
-                    self.x, self.direction, elapsed, self.work.x, self.work.right - WIDTH)
-            self._position()
-            self._draw(now)
-            self.native.shape_canvas(self.hit_mask)
-            if self.native.cocoa:
-                px, py = self.root.winfo_pointerxy()
-                self.native.pointer_hit(self._hit(px - self.window_x, py - self.window_y))
-        self.root.after(FRAME_MS, self._animate)
+            if not self.motion_paused:
+                if not self.bubble and not self.menu_open and now - self.jump_start >= 0.9:
+                    self.x, self.direction = walk_step(
+                        self.x, self.direction, elapsed, self.work.x, self.work.right - WIDTH)
+                self._position()
+                self._render_frame(now)
+            elif expired:
+                self._render_frame(now)
+        self.root.after(POINTER_MS if self.motion_paused or not self.visible or self.capture_busy
+                        else FRAME_MS, self._animate)
+
+    def _render_frame(self, now):
+        self._draw(now)
+        self.native.shape_canvas(self.hit_mask)
+        self._update_pointer_hit()
+
+    def _update_pointer_hit(self):
+        if self.native.cocoa and self.visible and not self.capture_busy:
+            px, py = self.root.winfo_pointerxy()
+            self.native.pointer_hit(self._hit(px - self.window_x, py - self.window_y))
+
+    def toggle_motion(self):
+        self.motion_paused = not self.motion_paused
+        now = time.monotonic()
+        self.last_tick = now
+        self.jump_start = -10.0
+        self.gaze = (0, 0)
+        if self.visible and not self.capture_busy:
+            self._render_frame(now)
+        self._update_menu()
 
     def _hit(self, x, y):
         return 0 <= x < WIDTH and 0 <= y < HEIGHT and bool(self.hit_mask.getpixel((int(x), int(y))))
@@ -793,26 +820,36 @@ class Blip:
     def _track_cursor(self):
         if not self.running:
             return
-        px, py = self.root.winfo_pointerxy()
-        dx, dy = px - (self.window_x + WIDTH / 2), py - (self.window_y + self.head_y)
-        distance = math.hypot(dx, dy)
-        self.gaze = (dx / max(distance, 1) * 3, dy / max(distance, 1) * 3) if distance <= NEAR_DISTANCE else (0, 0)
+        if self.visible and not self.capture_busy:
+            if self.motion_paused:
+                self._update_pointer_hit()
+            else:
+                px, py = self.root.winfo_pointerxy()
+                dx, dy = px - (self.window_x + WIDTH / 2), py - (self.window_y + self.head_y)
+                distance = math.hypot(dx, dy)
+                self.gaze = ((dx / max(distance, 1) * 3, dy / max(distance, 1) * 3)
+                             if distance <= NEAR_DISTANCE else (0, 0))
         self.root.after(POINTER_MS, self._track_cursor)
 
     def _draw(self, now):
         # Keep each complete frame until the replacement is built; Tk paints on idle.
         old_items = self.canvas.find_withtag("frame")
         painter = Painter(self.canvas)
-        self.head_y = HEIGHT - 133 - bounce_height(now - self.jump_start) + 2 * math.sin(now * 2.8)
+        if self.motion_paused:
+            self.head_y = HEIGHT - 133
+            pose_time = 0.1
+        else:
+            self.head_y = HEIGHT - 133 - bounce_height(now - self.jump_start) + 2 * math.sin(now * 2.8)
+            pose_time = now
         if self.sprites:
-            index = int(now * self.args.sprite_fps) % len(self.sprites.photos[self.direction])
+            index = 0 if self.motion_paused else int(now * self.args.sprite_fps) % len(self.sprites.photos[self.direction])
             image = self.sprites.images[self.direction][index]
             x, y = round(WIDTH / 2 - image.width / 2), round(self.head_y - 40)
             self.canvas.create_image(x, y, image=self.sprites.photos[self.direction][index],
                                      anchor="nw", tags="frame")
             painter.mask.paste(image.getchannel("A"), (x, y))
         else:
-            self._draw_monkey(painter, now)
+            self._draw_monkey(painter, pose_time)
         self.mood_buttons = []
         if self.bubble:
             self._draw_bubble(painter)
@@ -850,7 +887,7 @@ class Blip:
         p.line(points([(-20, 40), (-32, 58), (-20, 61)]), fur, 12)
         p.line(points([(20, 40), (39, 49), (48, 38)]), fur, 12)
         # The staff rotates around the gripping hand during the jump.
-        t = now - self.jump_start
+        t = -1 if self.motion_paused else now - self.jump_start
         angle = (-0.12 + (min(t / 0.9, 1) * math.tau * 2 if 0 <= t < 0.9 else 0)) * direction
         pivot = (cx + 49 * direction, cy + 37)
         vx, vy = math.sin(angle), math.cos(angle)
@@ -931,7 +968,8 @@ class Blip:
                 self.show_bubble(MOODS[index][1])
                 return "break"
         if self._hit(event.x, event.y):
-            self.jump_start = time.monotonic()
+            if not self.motion_paused:
+                self.jump_start = time.monotonic()
             self.encourage()
         return "break"
 
@@ -950,6 +988,8 @@ class Blip:
     def show(self):
         self.visible = True
         self._position()
+        if self.motion_paused and not self.capture_busy:
+            self._render_frame(time.monotonic())
         # Repeated bubbles should not remap a window during a mouse callback.
         # Capture owns the temporary withdrawal until its worker has finished.
         if self.root.state() == "withdrawn" and not self.capture_busy:
@@ -1082,7 +1122,12 @@ class Blip:
         width, height = min(980, self.work.width - 80), min(680, self.work.height - 80)
         window.geometry(f"{max(320, width)}x{max(260, height)}")
         window.configure(bg="#182a35")
-        window.protocol("WM_DELETE_WINDOW", window.withdraw)
+        window.protocol("WM_DELETE_WINDOW", window.destroy)
+        def close_preview(_event):
+            window.destroy()
+            return "break"
+
+        window.bind("<Escape>", close_preview)
         panel = ttk.Frame(window, padding=12)
         panel.pack(fill="x", side="bottom")
         ttk.Label(panel, text=f"{image.width} × {image.height} pixels · local snapshot").pack(side="left")
@@ -1091,7 +1136,7 @@ class Blip:
             path = filedialog.asksaveasfilename(parent=window, title="Save screen snapshot",
                                                initialfile=time.strftime("blip-screen-%Y%m%d-%H%M%S.png"),
                                                defaultextension=".png", filetypes=[("PNG image", "*.png")])
-            if path:
+            if path and window.winfo_exists():
                 try:
                     image.save(path, format="PNG")
                 except OSError as error:
@@ -1117,7 +1162,18 @@ class Blip:
                 window.after_cancel(pending[0])
             pending[0] = window.after(100, redraw)
 
+        def discard(event):
+            if event.widget is not window:
+                return
+            if pending[0] is not None:
+                self.root.after_cancel(pending[0])
+                pending[0] = None
+            if self.preview_window is window:
+                self.preview_window = None
+            image.close()
+
         picture.bind("<Configure>", resize)
+        window.bind("<Destroy>", discard)
         window.lift()
 
     def _drain_events(self):
@@ -1126,7 +1182,8 @@ class Blip:
         actions = {"encourage": self.encourage, "funny": self.funny,
                    "check_in": self.check_in, "toggle_email": self.toggle_email,
                    "gmail_settings": self.gmail_settings, "look_at_screen": self.look_at_screen,
-                   "toggle_visible": self.toggle_visible, "show": self.show, "quit": self.quit}
+                   "toggle_visible": self.toggle_visible, "toggle_motion": self.toggle_motion,
+                   "show": self.show, "quit": self.quit}
         for _ in range(100):
             try:
                 event = self.events.get_nowait()
@@ -1150,7 +1207,7 @@ class Blip:
             elif kind in ("screen", "screen_error"):
                 self.capture_busy = False
                 if self.visible:
-                    self.root.deiconify()
+                    self.show()
                 if kind == "screen":
                     self._screen_preview(event[1])
                 else:
@@ -1190,6 +1247,7 @@ class Blip:
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Blip, your Sun Wukong desktop companion.")
     parser.add_argument("--version", action="version", version=f"Blip {__version__}")
+    parser.add_argument("--reduced-motion", action="store_true", help="start with character motion paused")
     parser.add_argument("--sprites", type=Path, help="optional PNG spritesheet with uniform frames")
     parser.add_argument("--frame-width", type=int, default=0, help="frame width; default: sheet height")
     parser.add_argument("--frame-height", type=int, default=0, help="frame height; default: square frames")

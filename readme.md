@@ -10,7 +10,7 @@ A little Monkey King for your desktop. Blip rides a cloud along the bottom of yo
 
 - Floats left and right in a transparent, frameless window above normal application windows. Empty space around the character lets clicks reach the desktop underneath.
 - Looks toward the cursor within 150 pixels, sampled every 100 ms.
-- Jumps, bounces, and spins a golden staff when clicked. The built-in character uses Canvas shapes; no art downloads are needed.
+- Jumps, bounces, and spins a golden staff when clicked. Choose **Pause motion** from either menu (or launch with `--reduced-motion`) to keep Blip still without disabling messages or check-ins. The built-in character uses Canvas shapes; no art downloads are needed.
 - Offers encouragement, jokes, and a three-emoji mood check-in from the tray. Speech bubbles disappear after four seconds.
 - Hides when closed. Use **Show Blip** to restore it and **Quit** to exit. You can also right-click the character for its menu.
 - Can notify you about new unread Gmail messages when you enable the integration.
@@ -72,7 +72,7 @@ Credentials entered through the dialog stay in memory for that session. Blip doe
 
 ## Screen access and privacy
 
-**Look at screen…** captures only when you request it. Windows captures all monitors; macOS/Linux capture the desktop exposed by their screen service. The original image stays in memory until you explicitly save a PNG locally. Blip has no background recording, telemetry, upload endpoint, OCR, or AI model integration.
+**Look at screen…** captures only when you request it. Windows captures all monitors; macOS/Linux capture the desktop exposed by their screen service. The image is kept in memory while its preview is open. Close it or press Escape to discard it. Only **Save PNG…** writes it to disk. Blip has no background recording, telemetry, upload endpoint, OCR, or AI model integration.
 
 On macOS, grant Screen Recording access to Blip, or to Python/Terminal when running from source. On Linux, capture depends on Pillow's available desktop capture backend. XWayland does not guarantee correct global positioning, tracking, or capture across native Wayland applications; use an X11 session for the supported Linux path.
 
