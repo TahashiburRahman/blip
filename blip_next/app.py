@@ -6,6 +6,7 @@ import sys
 import time
 import tkinter as tk
 import webbrowser
+from http.client import HTTPException
 from queue import Empty, SimpleQueue
 from threading import Thread
 from urllib.parse import urlencode
@@ -16,7 +17,7 @@ from .motion import Motion
 from .native import ShapeAdapter
 from .tray import start_windows_tray
 
-VERSION = "2.0.0-alpha.4"
+VERSION = "2.0.0-alpha.5"
 BG, PANEL, INK, MUTED = "#11172a", "#1d2740", "#fff4d9", "#b6c5dc"
 GOLD, JADE, LILAC = "#ffca74", "#97dbc1", "#d5b9fc"
 HINTS = {
@@ -75,13 +76,14 @@ class App:
         self.tray_events = SimpleQueue()
         self.tray = None
         self.paths = []
+        self.ink_items = {}
         self.draw_generation = 0
         self.status = tk.StringVar(value="Ready")
         self.root.title("Blip • The Cloud Room")
         self.root.configure(bg=BG)
         self.root.geometry("520x490")
         self.root.minsize(450, 465)
-        self.root.protocol("WM_DELETE_WINDOW", self.root.withdraw)
+        self.root.protocol("WM_DELETE_WINDOW", self.hide_tools)
 
         header = tk.Frame(root, bg=BG, padx=20, pady=12)
         header.pack(fill="x")
@@ -107,6 +109,7 @@ class App:
         self.pet = tk.Toplevel(root)
         self.pet.withdraw()
         self.pet.title("Blip mascot")
+        self.pet.protocol("WM_DELETE_WINDOW", self.quit)
         self.pet.overrideredirect(True)
         self.pet.attributes("-topmost", True)
         pet_bg = "#030102"
@@ -302,6 +305,10 @@ class App:
         self.root.deiconify()
         self.root.lift()
 
+    def hide_tools(self):
+        self.manual_stroke = None
+        self.root.withdraw()
+
     def reveal_room(self, name):
         self.open_room(name)
         self.reveal()
@@ -311,6 +318,7 @@ class App:
 
     def open_room(self, name):
         if not self.closed:
+            self.manual_stroke = None
             self.room = name
             for room, tab in self.tabs.items():
                 tab.configure(
@@ -406,18 +414,28 @@ class App:
         self.guess = Guess()
         self.open_room("Guess")
 
+    def update_stroke(self, index):
+        points, color = self.paths[index]
+        if len(points) < 2:
+            return
+        coords = [axis for point in points for axis in point]
+        if index in self.ink_items:
+            self.paper.coords(self.ink_items[index], *coords)
+        else:
+            self.ink_items[index] = self.paper.create_line(
+                *coords,
+                fill=color,
+                width=4,
+                capstyle="round",
+                joinstyle="round",
+                tags="ink",
+            )
+
     def redraw_sketch(self):
         self.paper.delete("ink")
-        for coords, color in self.paths:
-            if len(coords) > 1:
-                self.paper.create_line(
-                    *[v for p in coords for v in p],
-                    fill=color,
-                    width=4,
-                    capstyle="round",
-                    joinstyle="round",
-                    tags="ink",
-                )
+        self.ink_items.clear()
+        for index in range(len(self.paths)):
+            self.update_stroke(index)
 
     def room_draw(self):
         self.label(self.content, "Banana ink", size=15, bold=True).pack(anchor="w")
@@ -449,17 +467,21 @@ class App:
     def ink_start(self, event):
         if self.draw_phase or len(self.paths) >= 64:
             return
-        self.manual_stroke = [(event.x, event.y)]
-        self.paths.append((self.manual_stroke, GOLD))
+        self.manual_stroke = len(self.paths)
+        self.paths.append(([(event.x, event.y)], GOLD))
 
     def ink_move(self, event):
-        if self.manual_stroke is not None and len(self.manual_stroke) < 500:
-            self.manual_stroke.append((event.x, event.y))
-            self.redraw_sketch()
+        if self.manual_stroke is not None:
+            points, _ = self.paths[self.manual_stroke]
+            point = (event.x, event.y)
+            if len(points) < 500 and point != points[-1]:
+                points.append(point)
+                self.update_stroke(self.manual_stroke)
 
     def draw_for_me(self):
         if self.draw_phase or len(self.paths) >= 62:
             return
+        self.manual_stroke = None
         self.draw_phase = 1
         self.draw_generation += 1
         self.draw_next(0, 0, self.draw_generation)
@@ -473,7 +495,7 @@ class App:
             (DOODLES[path][index][0], DOODLES[path][index][1] - 30)
         )
         if self.room == "Draw":
-            self.redraw_sketch()
+            self.update_stroke(len(self.paths) - 1)
         index += 1
         if index == len(DOODLES[path]):
             path, index = path + 1, 0
@@ -486,8 +508,11 @@ class App:
 
     def undo_draw(self):
         if not self.draw_phase and self.paths:
+            self.manual_stroke = None
+            item = self.ink_items.pop(len(self.paths) - 1, None)
             self.paths.pop()
-            self.redraw_sketch()
+            if item is not None:
+                self.paper.delete(item)
 
     def clear_draw(self):
         self.draw_phase = 0
@@ -586,9 +611,18 @@ class App:
                 )
             else:
                 answer = ask_local(model, query, sources=results)
+        except TimeoutError:
+            answer = "The provider took too long. Try again."
         except ValueError as error:
             answer = f"Couldn't finish this request. {error}"
-        except (OSError, AttributeError, KeyError, TypeError):
+        except (
+            OSError,
+            HTTPException,
+            AttributeError,
+            KeyError,
+            TypeError,
+            RecursionError,
+        ):
             answer = "Couldn't reach or read the provider. Check the connection or local Ollama setup."
         self.responses.put((answer, results))
 
@@ -729,6 +763,8 @@ class App:
         self.root.after(36 if active and self.mode != "Perch" else 150, self.tick)
 
     def quit(self):
+        if getattr(self, "closed", False):
+            return
         self.closed = True
         if self.tray is not None:
             try:

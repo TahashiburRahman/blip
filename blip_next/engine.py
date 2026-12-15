@@ -5,6 +5,7 @@ import math
 import re
 import time
 from html.parser import HTMLParser
+from http.client import HTTPException
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -146,10 +147,30 @@ def get_json(request, timeout, *, local=False):
         if local
         else build_opener(NoRedirect())
     )
-    with opener.open(request, timeout=timeout) as response:
-        data = response.read(262145)
-    if len(data) > 262144:
-        raise ValueError("The provider returned too much data.")
+    deadline = time.monotonic() + timeout
+    maximum = 262144
+    data = bytearray()
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            while True:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("The provider took too long.")
+                # read1 lets us recheck the budget between socket reads rather
+                # than waiting for a slow stream to fill the whole buffer.
+                chunk = response.read1(min(16384, maximum + 1 - len(data)))
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("The provider took too long.")
+                if not chunk:
+                    if response.length not in (None, 0):
+                        raise ValueError("The provider closed the connection early.")
+                    break
+                data.extend(chunk)
+                if len(data) > maximum:
+                    raise ValueError("The provider returned too much data.")
+    except HTTPException as error:
+        raise ValueError(
+            "The provider sent an incomplete or unreadable reply."
+        ) from error
     value = json.loads(data)
     if not isinstance(value, dict):
         raise TypeError("Unexpected provider response.")
@@ -174,16 +195,28 @@ def wiki_search(query, fetch=get_json):
             "User-Agent": "BlipNext/0.1 (https://github.com/TahashiburRahman/blip)"
         },
     )
-    records = fetch(req, 12).get("query", {}).get("search", [])
+    payload = fetch(req, 12)
+    query_result = payload.get("query")
+    records = query_result.get("search") if isinstance(query_result, dict) else None
+    if not isinstance(records, list):
+        raise ValueError("Wikipedia returned an unexpected reply.")
     result = []
     for record in records[:4]:
-        if type(record.get("pageid")) is not int or record["pageid"] < 1:
+        if not isinstance(record, dict):
+            continue
+        title, snippet = record.get("title"), record.get("snippet", "")
+        if (
+            type(record.get("pageid")) is not int
+            or record["pageid"] < 1
+            or not isinstance(title, str)
+            or not isinstance(snippet, str)
+        ):
             continue
         parser = Plain()
-        parser.feed(record.get("snippet", "")[:4000])
+        parser.feed(snippet[:4000])
         result.append(
             (
-                record["title"][:140],
+                title[:140],
                 "".join(parser.parts)[:450],
                 f"https://en.wikipedia.org/?curid={record['pageid']}",
             )

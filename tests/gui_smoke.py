@@ -52,6 +52,38 @@ def record_turn(app, filename):
     print("PASS: real Tk mascot eased into the edge, turned and moved back.")
 
 
+def stress_drawing(root, app):
+    from types import SimpleNamespace
+
+    app.open_room("Draw")
+    root.update()
+    elapsed_start = time.monotonic()
+    for stroke in range(64):
+        app.ink_start(SimpleNamespace(x=5, y=12))
+        for point in range(1, 505):
+            app.ink_move(SimpleNamespace(x=(5 + point) % 231, y=12 + stroke))
+        app.manual_stroke = None
+        root.update()
+    elapsed = time.monotonic() - elapsed_start
+    assert elapsed < 25, f"Drawing stress took {elapsed:.2f}s"
+    assert len(app.paths) == 64 and all(len(points) == 500 for points, _ in app.paths)
+    assert len(app.paper.find_withtag("ink")) == 64
+    app.ink_start(SimpleNamespace(x=0, y=0))
+    assert app.manual_stroke is None
+    for _ in range(20):
+        app.open_room("Home")
+        app.open_room("Draw")
+        root.update()
+        assert len(app.paper.find_withtag("ink")) == 64
+    app.undo_draw()
+    assert len(app.paper.find_withtag("ink")) == 63
+    app.clear_draw()
+    assert not app.paths and not app.paper.find_withtag("ink")
+    print(
+        f"PASS: 64 strokes / 32,000 retained points in {elapsed:.2f}s; 20 room switches."
+    )
+
+
 def run():
     root = tk.Tk()
     root.geometry("520x490+200+35")
@@ -126,6 +158,7 @@ def run():
         ) as im:
             im.save(Path(sys.argv[1]))
 
+    stress_drawing(root, app)
     app.start_focus(5)
     assert app.focus.remaining() > 290
     app.stop_focus()
@@ -148,7 +181,9 @@ def run():
     if len(sys.argv) > 3:
         record_turn(app, Path(sys.argv[3]))
     assert not errors, errors
-    app.quit()
+    app.tray_events.put("quit")
+    app.tick()
+    assert app.closed
     print(
         "PASS: mascot-first startup, cloud options above mascot, click to toggle cloud, explicit tools, guessing, banana drawing, focus, and opt-in search result rendering."
     )

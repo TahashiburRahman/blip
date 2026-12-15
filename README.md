@@ -1,10 +1,10 @@
-# Blip 2.0 Alpha: The Cloud Room
+# Blip 2.0 Alpha.5: The Cloud Room
 
-The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue cloud, plus a banana for drawing. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. This is a rewrite for early testing, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
+The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue cloud, plus a banana for drawing. Launching Blip shows only the mascot; click him to toggle a cloud of options above his head. No dashboard opens on startup. Alpha.5 targets **Windows 10 and 11 (x64)**. It is a preview, not a replacement for the [stable Windows download](https://github.com/TahashiburRahman/blip/releases/latest).
 
 ![Blip on the desktop with the options cloud above his head](docs/blip-mascot.png)
 
-*The polished Alpha.4 mascot after clicking Blip. The options cloud stays closed on launch.*
+*The Wukong mascot after clicking Blip. The options cloud stays closed on launch.*
 
 ![Blip eases to the edge and turns back, with a delayed scarf swing](docs/blip-motion.gif)
 
@@ -21,13 +21,18 @@ Gold stitching, a jade clasp, staff rings and cloud highlights retain the origin
 
 ## Quick start
 
-Use Python 3.10 or later with Tcl/Tk available. Windows and macOS use a Python distribution that includes Tk; on Debian/Ubuntu install `python3-tk`. In this checkout:
+Open the [alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2), select a passing run, and download the **Windows x64** ZIP (GitHub sign-in required). Extract the whole ZIP, then run `BlipNext.exe` with `_internal` beside it. Alpha builds are unsigned.
 
-```sh
+Click Blip for his options, right-click for the context menu, or choose **Close Blip** in the Windows system tray. The tool window opens only after you choose a tool.
+
+For source development with Python 3.10+ and Tk:
+
+```powershell
+python -m pip install .
 python -m blip_next.app
 ```
 
-On Windows you can use the **Windows alpha build artifact** linked above. Extract the entire ZIP, run `BlipNext.exe`, and leave `_internal` beside it. To run from source on any supported test platform, run `python -m pip install .` first, then use the command above. To launch still, append `--reduced-motion`. Click Blip for the head bubble, or right-click for the context menu. On Windows, choose **Close Blip** in the system tray to exit. An optional tool window opens only after you choose a tool.
+Use `--reduced-motion` to launch without roaming.
 
 ### Optional local AI
 
@@ -39,20 +44,19 @@ $env:BLIP_LOCAL_MODEL = "your-installed-model"
 python -m blip_next.app
 ```
 
-**macOS / Linux**
-```sh
-BLIP_LOCAL_MODEL=your-installed-model python -m blip_next.app
-```
-
 **Search** and **Research** send the query to English Wikipedia only after you click the button. **Open web** sends the query to DuckDuckGo in your browser. Local inference uses loopback, not a cloud API key; Ollama's own configuration is separate. Model answers can be wrong. Source buttons open the corresponding Wikipedia pages. Nothing is searched in the background, and the app does not read other windows, messages, or files.
 
-## Test
+## Alpha.5 release checks
+
+Alpha.5 fixes a stuck Ask panel after an interrupted provider response and reduces drawing lag by updating only the current stroke. Automated checks cover 100,000 simulated movement frames, the 32,000-point sketch limit, provider response limits, and Windows packaged startup/shutdown. The [Actions run](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) shows the result for each build. Automated Windows runners do not replace hands-on Windows 10/11 testing.
+
+
 
 ```sh
 python -m unittest -v
 python -m blip_next.app --version
 ```
 
-This alpha restores the Windows tray for opening options or closing Blip. It does not include the old Gmail or screen-capture integrations. Current movement is on the primary screen. The helper is available only in Blip, not as an observer inside other apps. Native installers and model quality/speed comparisons are separate work.
+This alpha restores the Windows tray for opening options or closing Blip. It does not include the old Gmail or screen-capture integrations. Current movement is on the primary screen. Linux is used for automated cross-checks, not as a release target. The helper is available only in Blip, not as an observer inside other apps. Native installers and model quality/speed comparisons are separate work.
 
 See [design notes](docs/design.md) for inspiration and verification boundaries.
