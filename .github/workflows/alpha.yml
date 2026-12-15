@@ -1,0 +1,38 @@
+name: Blip 2.0 alpha checks
+on:
+  push:
+    branches: [redesign/blip-2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python -m blip_next.app --version
+      - name: Open Tk and drive the alpha rooms on Xvfb
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v xvfb-run >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb
+          fi
+          python -m pip install 'Pillow>=10.4,<14'
+          PYTHONPATH=. xvfb-run -a -s '-screen 0 960x800x24 -nolisten tcp' python tests/gui_smoke.py blip-next-preview.png
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: runner.os == 'Linux'
+        with:
+          name: blip-next-preview
+          path: blip-next-preview.png
+          retention-days: 7
