@@ -1,11 +1,11 @@
-name: Capture Blip documentation image
+name: Record Blip documentation demo
 on:
   push:
     branches: [docs/cloud-focus-capture]
 permissions:
   contents: read
 jobs:
-  screenshot:
+  demo:
     runs-on: ubuntu-22.04
     timeout-minutes: 6
     steps:
@@ -15,20 +15,62 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - name: Install isolated display and app dependencies
+      - name: Set up the isolated recording
         run: |
-          if ! command -v xvfb-run >/dev/null; then
+          if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
-            sudo apt-get install -y xvfb x11-xserver-utils
+            sudo apt-get install -y xvfb ffmpeg
           fi
           python -m pip install -r requirements.txt
-      - name: Capture real Tk canvas on an empty virtual display
+      - name: Record the real Blip canvas
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' python capture-cloud-focus-local.py
-          sha256sum docs/images/blip-cloud-focus.png
-          base64 -w 512 docs/images/blip-cloud-focus.png | sed 's/^/BLIPCAP:/'
+          cat > capture-demo.py <<'PY'
+          import os
+          import time
+          from pathlib import Path
+          from types import SimpleNamespace
+          from unittest.mock import patch
+          from PIL import ImageGrab, ImageStat
+          import main
+
+          root = main.create_root()
+          with patch.object(main.Blip, "_start_tray", lambda self: setattr(self, "tray", SimpleNamespace())):
+              app = main.Blip(root, main.parse_args([]))
+          root.update()
+          out = Path("demo-frames")
+          out.mkdir()
+          left = root.winfo_rootx() - 36
+          top = root.winfo_rooty() + 64
+          box = (left, top, left + 472, top + 382)
+          t0 = time.monotonic()
+          for frame in range(84):
+              until = t0 + frame / 14
+              while time.monotonic() < until:
+                  root.update()
+                  time.sleep(0.008)
+              if frame == 14:
+                  app.canvas.event_generate("<Button-1>", x=main.WIDTH // 2, y=round(app.head_y))
+                  assert app.bubble in main.ENCOURAGEMENTS, app.bubble
+              if frame == 48:
+                  app.cloud_focus(25)
+                  app.canvas.event_generate("<Button-1>", x=main.WIDTH // 2, y=round(app.head_y))
+                  assert app.bubble.startswith("Cloud Focus: "), app.bubble
+              root.update()
+              with ImageGrab.grab(bbox=box, xdisplay=os.environ["DISPLAY"]) as image:
+                  assert max(ImageStat.Stat(image).stddev) > 10
+                  image.convert("RGB").save(out / f"{frame:03}.png")
+          app.quit()
+          PY
+          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' python capture-demo.py
+          mkdir -p final
+          ffmpeg -v error -framerate 14 -i demo-frames/%03d.png -c:v libx264 -crf 27 -pix_fmt yuv420p -movflags +faststart final/blip-demo.mp4
+          ffmpeg -v error -i final/blip-demo.mp4 -filter_complex 'fps=8,scale=420:-1,split[a][b];[a]palettegen=max_colors=72[p];[b][p]paletteuse=dither=none' -loop 0 final/blip-demo.gif
+          for file in mp4 gif; do
+            sha256sum "final/blip-demo.$file"
+            base64 -w 512 "final/blip-demo.$file" | sed "s/^/BLIPVID${file}:/"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: blip-cloud-focus
-          path: docs/images/blip-cloud-focus.png
+          name: blip-readme-demo
+          path: final
           retention-days: 2
