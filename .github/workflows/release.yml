@@ -64,8 +64,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path release-files | Out-Null
           $zip = "release-files/Blip-2.0.2-Remastered-Windows-x64.zip"
+          Copy-Item -LiteralPath LICENSE -Destination dist/BlipNext/LICENSE.txt
           Compress-Archive -Path dist/BlipNext/* -DestinationPath $zip
-          python -c "from zipfile import ZipFile; z=ZipFile(r'$zip'); assert 'BlipNext.exe' in z.namelist(); assert any(n.startswith('_internal/') for n in z.namelist()); assert z.testzip() is None"
+          python -c "from zipfile import ZipFile; z=ZipFile(r'$zip'); assert 'BlipNext.exe' in z.namelist(); assert z.read('LICENSE.txt') == open('LICENSE', 'rb').read(); assert any(n.startswith('_internal/') for n in z.namelist()); assert z.testzip() is None"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $clean = Join-Path $env:RUNNER_TEMP "Blip extracted package"
           Expand-Archive -LiteralPath $zip -DestinationPath $clean
