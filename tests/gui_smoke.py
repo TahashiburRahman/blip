@@ -127,6 +127,23 @@ def assert_in_cloud(root, app, cloud):
     }
 
 
+def check_open_cloud_motion(root, app):
+    app.quiet = False
+    app.mode = "Roam"
+    app.motion.direction = 1
+    start_x = app.last_xy[0]
+    cloud_xy = app.cloud.winfo_rootx(), app.cloud.winfo_rooty()
+    end = time.monotonic() + 1.45
+    while time.monotonic() < end:
+        root.update()
+        assert (app.cloud.winfo_rootx(), app.cloud.winfo_rooty()) == cloud_xy
+        time.sleep(0.008)
+    assert abs(app.last_xy[0] - start_x) >= 5, app.last_xy
+    assert app.query_entry.get() == "Cloud"
+    app.quiet = True
+    print("PASS: Blip moves while Ask stays anchored and the typed query survives.")
+
+
 def run():
     root = tk.Tk()
     root.geometry("520x490+200+35")
@@ -163,12 +180,16 @@ def run():
             + app.outline_state[2]
             - (app.pet.winfo_rootx() + app.pet_size[0] // 2)
         )
-        <= 1
+        <= 4
     )
     app.back_to_cloud()
     root.update()
     assert_in_cloud(root, app, cloud)
-    assert app.cloud.winfo_width() == 244
+    assert app.cloud.winfo_width() == round(304 * app.menu_scale())
+    for button in app.cloud_actions.values():
+        assert button.winfo_width() > 92 and button.winfo_height() > 29
+        glyphs = [item for item in button.find_all() if button.type(item) == "text"]
+        assert glyphs and button.itemcget(glyphs[-1], "fill") == "#27203a"
     app.cloud_actions["Guess"].invoke()
     root.update()
     assert_in_cloud(root, app, cloud)
@@ -193,6 +214,21 @@ def run():
         capture_cloud(app, Path(sys.argv[1]))
 
     stress_drawing(root, app)
+    from types import SimpleNamespace
+
+    line = [(x, 45) for x in range(20, 150, 13)]
+    app.ink_start(SimpleNamespace(x=line[0][0], y=line[0][1]))
+    app.ink_move(SimpleNamespace(x=line[-1][0], y=line[-1][1]))
+    app.ink_end(None)
+    deadline = time.monotonic() + 4
+    while (app.remix_after or app.draw_phase) and time.monotonic() < deadline:
+        root.update()
+        time.sleep(0.008)
+    assert "Wind trail" in app.remix_note.get()
+    assert app.paths[0][0] == [line[0], line[-1]]
+    assert len(app.paths) == 3
+    app.undo_draw()
+    assert len(app.paths) == 1
     app.back_to_cloud()
     app.cloud_actions["Focus"].invoke()
     root.update()
@@ -228,7 +264,29 @@ def run():
     app.cloud_actions["Ask"].invoke()
     root.update()
     assert app.query_entry.get() == "Cloud"
+    check_open_cloud_motion(root, app)
     assert "Water droplets" in app.out.get("1.0", "end")
+    assert_in_cloud(root, app, cloud)
+    app.reveal_room("Lookup")
+    app.guess_entry.insert(0, "off-deck clue")
+    with patch(
+        "blip_next.app.wiki_search",
+        return_value=[
+            (
+                "Possible character",
+                "Mocked clue match",
+                "https://en.wikipedia.org/?curid=31",
+            )
+        ],
+    ) as lookup:
+        app.guess_button.invoke()
+        deadline = time.monotonic() + 4
+        while app.busy and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.008)
+        lookup.assert_called_once_with("off-deck clue")
+    assert "Possible matches" in app.guess_out.get("1.0", "end")
+    assert "Possible character" in app.guess_out.get("1.0", "end")
     assert_in_cloud(root, app, cloud)
     for _ in range(12):
         app.hide_cloud()

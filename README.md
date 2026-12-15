@@ -1,10 +1,10 @@
-# Blip 2.0 Beta
+# Blip 2.0 Remastered
 
 Wukong roams your desktop with a banana. His tools live in one cloud bubble, not a separate window.
 
-**[↓ Download Blip 2.0 Beta for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.0-beta.1/Blip-2.0.0-beta.1-Windows-x64.zip)**
+**[↓ Download Blip 2.0 Remastered for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.0/Blip-2.0.0-Remastered-Windows-x64.zip)**
 
-Free, unsigned beta. No account needed to download or run Blip.
+Free, unsigned Windows build. No account needed to download or run Blip.
 
 1. **Extract the whole ZIP** and run **`BlipNext.exe`**. Leave `_internal` beside it. No separate Python install is needed.
 2. **Click Wukong** to open the cloud. Pick **Draw**, **Guess**, **Focus**, or **Ask**. **‹ All tools** takes you back; **Close** hides the bubble.
@@ -12,7 +12,9 @@ Free, unsigned beta. No account needed to download or run Blip.
 
 ![Wukong with his four cloud tools](docs/blip-mascot.png)
 
-**Draw** with the banana, let Blip guess from his local deck, or keep him still with a 5- or 25-minute **Focus** timer. **Ask → Search** shows Wikipedia results inside the cloud and doesn’t need a model.
+- **Draw:** Blip adds a flourish based on your sketch. Your original ink stays untouched.
+- **Guess:** 49 offline characters, animals, and objects, including Superman. If you stump Blip, send an optional clue to Wikipedia for possible matches.
+- **Ask & Focus:** Search or read a local model’s answer inside the cloud, or start a quiet focus timer.
 
 [See Draw inside the cloud](docs/blip-cloud-draw.png) · [Watch Blip roam](docs/blip-motion.gif) · [Build and test results](https://github.com/TahashiburRahman/blip/actions/workflows/release.yml)
 
@@ -42,9 +44,8 @@ python -m blip_next.app
 python -m unittest -v
 ```
 
-Use `--reduced-motion` to start without roaming. The beta handles interrupted search replies and large sketches without replacing the current drawing. Windows CI passed GUI and packaged startup/shutdown checks; hands-on Windows 10/11 tray and display testing is still pending. Roaming is on the primary display only.
+Use `--reduced-motion` to start without roaming. Blip keeps roaming around the cloud while you type, click, or draw. The controls stay in place. See the release workflow for GUI and packaged startup/shutdown checks; hands-on Windows 10/11 tray and display testing is still pending. Roaming is on the primary display only.
 
 [Design and security notes](docs/design.md)
 
 </details>
-

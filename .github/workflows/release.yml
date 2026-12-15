@@ -1,4 +1,4 @@
-name: Blip 2.0 Beta
+name: Blip 2.0 Remastered
 on:
   push:
     branches: [main]
@@ -24,7 +24,7 @@ jobs:
           architecture: x64
       - run: python -m pip install .
       - run: python -m unittest -v
-      - run: python -c "from blip_next.app import VERSION; assert VERSION == '2.0.0-beta.1', VERSION"
+      - run: python -c "from blip_next.app import VERSION; assert VERSION == '2.0.0', VERSION"
       - name: Exercise the mascot on Linux
         if: runner.os == 'Linux'
         run: |
@@ -61,16 +61,16 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path release-files | Out-Null
-          $zip = "release-files/Blip-2.0.0-beta.1-Windows-x64.zip"
+          $zip = "release-files/Blip-2.0.0-Remastered-Windows-x64.zip"
           Compress-Archive -Path dist/BlipNext/* -DestinationPath $zip
           python -c "from zipfile import ZipFile; z=ZipFile(r'$zip'); assert 'BlipNext.exe' in z.namelist(); assert any(n.startswith('_internal/') for n in z.namelist()); assert z.testzip() is None"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $digest = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
-          "$digest  Blip-2.0.0-beta.1-Windows-x64.zip" | Set-Content -Encoding utf8 release-files/SHA256SUMS
+          "$digest  Blip-2.0.0-Remastered-Windows-x64.zip" | Set-Content -Encoding utf8 release-files/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Windows'
         with:
-          name: blip-beta-windows-x64
+          name: blip-remastered-windows-x64
           path: release-files/
           if-no-files-found: error
           retention-days: 7
@@ -82,17 +82,17 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: blip-beta-1-release
+      group: blip-remastered-2-release
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: blip-beta-windows-x64
+          name: blip-remastered-windows-x64
           path: release-files
-      - name: Publish tested Beta as the current download
+      - name: Publish tested Remastered build as the current download
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v2.0.0-beta.1
+          TAG: v2.0.0
         shell: bash
         run: |
           set -euo pipefail
@@ -102,15 +102,15 @@ jobs:
             exit 0
           fi
           cat > notes.md <<'EOF'
-          Blip 2.0 Beta is the current Windows 10/11 x64 download.
+          Blip 2.0 Remastered is the current Windows 10/11 x64 download.
 
-          **[Download the Windows ZIP](https://github.com/TahashiburRahman/blip/releases/download/v2.0.0-beta.1/Blip-2.0.0-beta.1-Windows-x64.zip).**
+          **[Download the Windows ZIP](https://github.com/TahashiburRahman/blip/releases/download/v2.0.0/Blip-2.0.0-Remastered-Windows-x64.zip).**
           Extract the whole ZIP, then run `BlipNext.exe` with `_internal` next to it. No separate Python install is needed.
 
-          Wukong launches on his own desktop cloud. Click him for Draw, Guess, Focus, or Ask in the same bubble. Choose **Close Blip** from the Windows system tray to quit.
+          Wukong launches on his own desktop cloud. Click him for Draw, Guess, Focus, or Ask in the same rounded bubble. Blip roams while the controls stay put. Guess includes Superman and optional Wikipedia clues. Draw can remix your sketch. Choose **Close Blip** from the Windows system tray to quit.
 
-          This is an unsigned beta. Windows CI checks the GUI and packaged startup; hands-on Windows 10/11 validation is still pending. The SHA-256 checksum is in `SHA256SUMS`.
+          This is an unsigned Windows build. Windows CI checks the GUI and packaged startup; hands-on Windows 10/11 validation is still pending. The SHA-256 checksum is in `SHA256SUMS`.
           EOF
-          gh release create "$TAG" "release-files/Blip-2.0.0-beta.1-Windows-x64.zip" release-files/SHA256SUMS \
+          gh release create "$TAG" "release-files/Blip-2.0.0-Remastered-Windows-x64.zip" release-files/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Blip 2.0 Beta" --notes-file notes.md --latest
+            --title "Blip 2.0 Remastered" --notes-file notes.md --latest

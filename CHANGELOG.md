@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 Remastered
+
+- Darker, larger text, rounded controls and a scalloped cloud. Blip keeps roaming with the cloud open while its controls stay put.
+- Guess now recognizes 49 subjects including Superman, supports undo, and offers opt-in Wikipedia clue search.
+- Drawing follows the shape of your sketch instead of repeating the same doodle.
+
 ## 2.0.0 Beta 1
 
 - Wukong starts as a roaming desktop mascot. Clicking him opens one cloud for Draw, Guess, Focus, and Ask.

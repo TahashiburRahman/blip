@@ -9,43 +9,97 @@ from http.client import HTTPException
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+# Answer for the usual depiction, not a special story or unusual specimen.
 QUESTIONS = {
-    "real": "Does it exist in the real world?",
-    "air": "Can it travel through the air?",
-    "water": "Does it spend much of its time in water?",
-    "fur": "Does it normally have fur?",
-    "wings": "Does it have wings?",
-    "huge": "Is it typically bigger than a person?",
-    "magic": "Is it usually associated with magic?",
-    "made": "Is it made by people?",
-    "pet": "Do people commonly keep it as a pet?",
+    "real": "Does it exist in real life, rather than only in stories or myths?",
     "human": "Does it look mostly like a person?",
-    "night": "Is it especially active or visible at night?",
+    "made": "Is it a human-made object or machine, rather than a living thing?",
+    "air": "Can it fly or hover without riding in a separate vehicle?",
+    "power": "Does it have supernatural abilities or superpowers?",
+    "wings": "Does it have wings?",
+    "water": "Does it normally live in or travel underwater?",
+    "fur": "Is most of its body covered in fur?",
+    "huge": "Is it usually bigger than an adult person?",
+    "magic": "Is it usually associated with magic?",
+    "pet": "Do people commonly keep it as a pet?",
+    "night": "Is it usually active at night?",
     "legs": "Does it normally have four legs?",
-    "music": "Is it known for making music?",
+    "music": "Is it designed to play music?",
+    "strings": "Does it make music with vibrating strings?",
+    "cape": "Does its best-known outfit include a cape or cloak?",
+    "mask": "Does its best-known outfit include a mask that hides its face or eyes?",
+    "hero": "Is it known as a superhero?",
+    "bird": "Is it a bird or a mythical bird?",
+    "fish": "Is it a fish?",
+    "shell": "Does it have a hard shell as part of its body?",
+    "screen": "Does it normally have an electronic display?",
+    "sport": "Is it commonly used as equipment for sports?",
+    "wear": "Is it something people wear?",
+    "vehicle": "Is it a vehicle?",
+    "kitchen": "Is it normally used to prepare or eat food?",
+    "yellow": "Is yellow its best-known color?",
+    "red": "Is red a prominent color in its best-known appearance?",
+    "tail": "Does it normally have a tail?",
+    "weapon": "Is a signature item part of how the character fights?",
+    "alien": "Is it a character originally from another planet?",
+    "round": "Is it round like a sphere?",
+    "toys": "Is it made to be played with?",
+    "ice": "Is it particularly associated with snow or ice?",
+    "long_ears": "Does it have long, prominent ears?",
+    "electric": "Does it normally use electricity to work?",
+    "read": "Is its main purpose to show or hold text for people to read?",
 }
 CREATURES = {
-    "a house cat": "real fur pet night legs",
-    "a dog": "real fur pet legs",
-    "an elephant": "real huge legs",
-    "a dolphin": "real water huge",
-    "a sea turtle": "real water legs",
-    "an owl": "real air wings night",
-    "a parrot": "real air wings pet",
+    "a house cat": "real fur pet night legs tail",
+    "a dog": "real fur pet legs tail",
+    "an elephant": "real huge legs tail",
+    "a dolphin": "real water huge tail",
+    "a sea turtle": "real water legs shell tail",
+    "an owl": "real air wings night bird tail",
+    "a parrot": "real air wings pet bird tail",
     "a butterfly": "real air wings",
-    "a dragon": "air wings huge magic legs",
-    "a phoenix": "air wings magic",
-    "a mermaid": "water magic human",
-    "a wizard": "magic human",
-    "a ghost": "air magic human night",
-    "a robot": "real made human",
-    "a rocket": "real air huge made",
-    "a submarine": "real water huge made",
+    "a dragon": "air wings huge magic power legs tail",
+    "a phoenix": "air wings magic power bird tail red",
+    "a mermaid": "water magic human tail",
+    "a wizard": "magic power human cape",
+    "a ghost": "air magic power human night",
+    "a robot": "real made human electric",
+    "a rocket": "real air huge made vehicle",
+    "a submarine": "real water huge made vehicle",
     "a music box": "real made music",
-    "a violin": "real made music",
+    "a violin": "real made music strings",
+    "Superman": "human air power cape hero red alien",
+    "Batman": "human cape mask hero weapon night",
+    "Spider-Man": "human power mask hero red",
+    "Wonder Woman": "human power hero red weapon",
+    "Iron Man": "human air mask hero red weapon",
+    "Captain America": "human power mask hero red weapon",
+    "the Hulk": "human power hero huge",
+    "Aquaman": "human water power hero weapon",
+    "Thor": "human air power hero red cape weapon magic alien",
+    "Harry Potter": "human power magic cape weapon",
+    "Elsa": "human power magic cape ice",
+    "Darth Vader": "human power mask cape weapon",
+    "SpongeBob SquarePants": "water yellow",
+    "Pikachu": "power yellow tail long_ears",
+    "Mickey Mouse": "red tail",
+    "Sonic the Hedgehog": "power tail fur",
+    "a unicorn": "legs tail magic power huge",
+    "a penguin": "real water wings bird tail ice",
+    "a lion": "real fur huge legs tail",
+    "a rabbit": "real fur pet legs tail long_ears",
+    "an octopus": "real water",
+    "a shark": "real water huge tail fish",
+    "a goldfish": "real water pet tail fish",
+    "a smartphone": "real made electric screen",
+    "a refrigerator": "real made electric huge kitchen ice",
+    "a spoon": "real made kitchen",
+    "a bicycle": "real made vehicle sport",
+    "an airplane": "real air huge made vehicle wings",
+    "a hat": "real made wear",
+    "a soccer ball": "real made round toys sport",
+    "a book": "real made read",
 }
-QUESTIONS.update({"strings": "Does it make sound with strings?"})
-CREATURES["a violin"] += " strings"
 CREATURES = {name: frozenset(tags.split()) for name, tags in CREATURES.items()}
 MAX_QUESTIONS = 8
 
@@ -54,6 +108,8 @@ class Guess:
     def __init__(self):
         self.left = list(CREATURES)
         self.asked = set()
+        self.unsure = 0
+        self.history = []
         self.question = None
         self.reset_question()
 
@@ -61,14 +117,24 @@ class Guess:
         self.question = None
         if len(self.left) <= 1 or len(self.asked) >= MAX_QUESTIONS:
             return
+        # Begin by sorting real and fictional choices, then ask the most
+        # informative remaining question. In ties prefer familiar concepts.
+        if not self.asked:
+            self.question = "real"
+            return
+        if self.asked == {"real"}:
+            real_flags = {"real" in CREATURES[item] for item in self.left}
+            if len(real_flags) == 1:
+                self.question = "made" if True in real_flags else "human"
+                return
         options = []
-        for key in QUESTIONS:
+        for priority, key in enumerate(QUESTIONS):
             if key not in self.asked:
                 n = sum(key in CREATURES[item] for item in self.left)
                 if 0 < n < len(self.left):
-                    options.append((abs(len(self.left) - 2 * n), key))
+                    options.append((abs(len(self.left) - 2 * n), priority, key))
         if options:
-            self.question = min(options)[1]
+            self.question = min(options)[2]
 
     def answer(self, answer):
         if answer not in (True, False, None):
@@ -76,23 +142,31 @@ class Guess:
         if self.question is None:
             return
         key = self.question
+        self.history.append((key, self.left, self.unsure))
         self.asked.add(key)
-        if answer is not None:
+        if answer is None:
+            self.unsure += 1
+        else:
             self.left = [x for x in self.left if (key in CREATURES[x]) == answer]
         self.reset_question()
 
+    def undo(self):
+        if self.history:
+            self.question, self.left, self.unsure = self.history.pop()
+            self.asked.remove(self.question)
+
     def outcome(self):
-        if len(self.left) == 1:
+        if len(self.left) == 1 and self.unsure < 3:
             return f"My guess: {self.left[0]}."
-        if 2 <= len(self.left) <= 4:
+        if 1 <= len(self.left) <= 4:
             return (
-                "I can't narrow it down further: "
-                + ", ".join(self.left[:-1])
-                + " or "
-                + self.left[-1]
-                + "."
+                "I'm not sure. Deck matches: "
+                + ", ".join(self.left)
+                + ". Your answer might not be in my deck."
             )
-        return "I couldn't guess this one. My deck has 18 answers, so yours may be outside it."
+        return (
+            f"I couldn't guess this one. My offline deck has {len(CREATURES)} answers."
+        )
 
 
 class Focus:

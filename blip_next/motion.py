@@ -32,7 +32,7 @@ class Motion:
     def _rest(self):
         self._velocity = self._lean = self._scarf = self._bob = self._phase = 0.0
 
-    def step(self, now, x, max_x, mode, target=None):
+    def step(self, now, x, max_x, mode, target=None, *, pacing=1.0):
         """Pass monotonic seconds and the current window's left edge.
 
         Follow targets are desired left edges, before applying the comfort radius.
@@ -55,7 +55,7 @@ class Motion:
         cruise = 82 if following else 42
         # Never replay a suspended desktop. Small substeps make turning independent
         # of how often Tk redraws the sprite.
-        remaining = min(0.15, max(0, elapsed))
+        remaining = min(0.15, max(0, elapsed)) * pacing
         while remaining > 0:
             dt = min(remaining, 1 / 120)
             remaining -= dt
