@@ -2,9 +2,39 @@
 
 import ctypes as C
 import re
+import sys
+from contextlib import contextmanager
 from ctypes.util import find_library
 
 from PIL import Image, ImageDraw, ImageFilter
+
+
+@contextmanager
+def windows_instance():
+    """Allow only one mascot in the current Windows desktop session."""
+    if sys.platform != "win32":
+        yield True
+        return
+
+    from ctypes import wintypes
+
+    kernel = C.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateMutexW
+    create.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR)
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = (wintypes.HANDLE,)
+    close.restype = wintypes.BOOL
+
+    C.set_last_error(0)
+    handle = create(None, False, r"Local\TahashiburRahman.Blip.Mascot")
+    error = C.get_last_error()
+    if not handle:
+        raise C.WinError(error)
+    try:
+        yield error != 183  # ERROR_ALREADY_EXISTS
+    finally:
+        close(handle)
 
 
 class _Rect(C.Structure):

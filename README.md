@@ -2,7 +2,7 @@
 
 Wukong roams your desktop with a banana. His tools live in one cloud bubble, not a separate window.
 
-**[↓ Download Blip 2.0 Remastered for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.1/Blip-2.0.1-Remastered-Windows-x64.zip)**
+**[↓ Download Blip 2.0 Remastered for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.2/Blip-2.0.2-Remastered-Windows-x64.zip)**
 
 Free, unsigned Windows build. No account needed to download or run Blip.
 
@@ -44,7 +44,7 @@ python -m blip_next.app
 python -m unittest -v
 ```
 
-Use `--reduced-motion` to start without roaming. Blip keeps roaming around the cloud while you type, click, or draw. The controls stay in place. See the release workflow for GUI and packaged startup/shutdown checks; hands-on Windows 10/11 tray and display testing is still pending. Roaming is on the primary display only.
+Use `--reduced-motion` to start without roaming. Blip keeps roaming around the cloud while you type, click, or draw. The controls stay in place. See the release workflow for GUI and extracted-ZIP startup, duplicate-launch, shutdown, and relaunch checks; hands-on Windows 10/11 tray and display testing is still pending. Roaming is on the primary display only.
 
 [Design and security notes](docs/design.md)
 

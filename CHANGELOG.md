@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2 Remastered
+
+- Starting Blip again no longer opens a second mascot in the same Windows session.
+- Windows release checks now run from the extracted ZIP, including duplicate launch, clean shutdown and relaunch.
+
 ## 2.0.1 Remastered
 
 - Keep Sketch controls full-sized when the result note wraps.

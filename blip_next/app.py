@@ -22,11 +22,11 @@ from .engine import (
     wiki_search,
 )
 from .motion import Motion
-from .native import ShapeAdapter
+from .native import ShapeAdapter, windows_instance
 from .sketch import MANUAL_INK, REMIX_INK, embellish
 from .tray import start_windows_tray
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 BG = PANEL = PAPER
 GOLD, JADE, LILAC = "#85592a", "#375d54", "#72499e"
 MENU_SIZE = (304, 186)
@@ -1000,9 +1000,12 @@ def main():
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("--reduced-motion", action="store_true")
     args = parser.parse_args()
-    root = tk.Tk()
-    App(root, args.reduced_motion)
-    root.mainloop()
+    # Keep the mutex handle alive as long as Tk owns the mascot and tray.
+    with windows_instance() as acquired:
+        if acquired:
+            root = tk.Tk()
+            App(root, args.reduced_motion)
+            root.mainloop()
 
 
 if __name__ == "__main__":
