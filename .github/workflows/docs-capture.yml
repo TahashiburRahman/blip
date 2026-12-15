@@ -24,7 +24,7 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Capture real Tk canvas on an empty virtual display
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' bash -c 'set -e; xsetroot -solid "#1a2c3d"; python capture-cloud-focus-local.py'
+          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' python capture-cloud-focus-local.py
           sha256sum docs/images/blip-cloud-focus.png
           base64 -w 512 docs/images/blip-cloud-focus.png | sed 's/^/BLIPCAP:/'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
