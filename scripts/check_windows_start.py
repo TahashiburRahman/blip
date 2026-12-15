@@ -36,8 +36,8 @@ def visible_windows(pid):
     return windows
 
 
-def main(path):
-    with subprocess.Popen([str(Path(path).resolve())]) as proc:
+def check_launch(path, check_duplicate=False):
+    with subprocess.Popen([path]) as proc:
         try:
             until = time.monotonic() + 15
             while time.monotonic() < until:
@@ -56,15 +56,30 @@ def main(path):
             assert list(titles) == ["Blip mascot"], (
                 f"Expected only the mascot, got {titles!r}"
             )
+            if check_duplicate:
+                # The second process should return while the first stays visible.
+                with subprocess.Popen([path]) as duplicate:
+                    try:
+                        assert duplicate.wait(timeout=10) == 0
+                    finally:
+                        if duplicate.poll() is None:
+                            duplicate.kill()
+                            duplicate.wait(timeout=10)
+                assert proc.poll() is None, "Duplicate launch stopped the first instance"
+                assert visible_windows(proc.pid) == titles
             assert user.PostMessageW(titles["Blip mascot"], WM_CLOSE, 0, 0)
             assert proc.wait(timeout=10) == 0
-            print(
-                "PASS: packaged EXE opens only the mascot and exits on a Windows close event."
-            )
         finally:
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=10)
+
+
+def main(path):
+    path = str(Path(path).resolve())
+    check_launch(path, check_duplicate=True)
+    check_launch(path)
+    print("PASS: extracted EXE starts one mascot, rejects a duplicate, closes, and relaunches.")
 
 
 if __name__ == "__main__":
