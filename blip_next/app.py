@@ -314,9 +314,28 @@ class App:
 
     def paint_detail(self, name):
         # A tool page grows the same silhouette, never a second Toplevel.
-        width = min(438, self.pet.winfo_screenwidth())
+        scale = max(1, float(self.cloud.tk.call("tk", "scaling")) / (4 / 3))
+        width = min(round(438 * min(scale, 1.5)), self.pet.winfo_screenwidth())
         height = ROOM_HEIGHTS[name]
         self.reset_cloud_surface((width, height))
+        self.detail = tk.Frame(self.cloud_surface, bg=BG)
+        self.detail.place(x=19, y=25, width=width - 38, height=height - 65)
+        header = tk.Frame(self.detail, bg=BG)
+        header.pack(fill="x", pady=(0, 13))
+        self.button(header, "‹ All tools", self.back_to_cloud).pack(side="left")
+        self.label(header, ROOM_TITLES[name], size=12, bold=True).pack(
+            side="left", padx=11
+        )
+        self.button(header, "Close", self.hide_cloud).pack(side="right")
+        self.content = tk.Frame(self.detail, bg=PANEL)
+        self.content.pack(fill="both", expand=True)
+        self.size_detail(height)
+
+    def size_detail(self, height):
+        width = self.cloud_size[0]
+        self.cloud_size = width, height
+        self.cloud_surface.configure(height=height)
+        self.cloud_shape.reset((width, height))
         mid = width // 2
         shape = [
             (21, height - 32),
@@ -340,18 +359,15 @@ class App:
             (35, height - 29),
         ]
         self.paint_outline(shape)
-        self.detail = tk.Frame(self.cloud_surface, bg=BG)
-        self.detail.place(x=19, y=25, width=width - 38, height=height - 65)
-        header = tk.Frame(self.detail, bg=BG)
-        header.pack(fill="x", pady=(0, 13))
-        self.button(header, "‹ All tools", self.back_to_cloud).pack(side="left")
-        self.label(header, ROOM_TITLES[name], size=12, bold=True).pack(
-            side="left", padx=11
-        )
-        self.button(header, "Close", self.hide_cloud).pack(side="right")
-        self.content = tk.Frame(self.detail, bg=PANEL)
-        self.content.pack(fill="both", expand=True)
+        self.detail.place_configure(height=height - 65)
         self.refresh_cloud()
+
+    def fit_detail(self):
+        self.cloud.update_idletasks()
+        height = max(ROOM_HEIGHTS[self.room], self.detail.winfo_reqheight() + 77)
+        height = min(self.pet.winfo_screenheight(), height)
+        if height != self.cloud_size[1]:
+            self.size_detail(height)
 
     def open_room(self, name):
         if self.closed:
@@ -363,6 +379,7 @@ class App:
         for child in self.content.winfo_children():
             child.destroy()
         getattr(self, "room_" + name.lower())()
+        self.fit_detail()
 
     def room_home(self):
         self.label(
@@ -671,6 +688,7 @@ class App:
             self.button(
                 self.sources, f"Copy link {i}", lambda link=url: self.copy_link(link)
             ).pack(side="left", padx=(0, 4), pady=3)
+        self.fit_detail()
 
     def copy_link(self, link):
         self.root.clipboard_clear()
