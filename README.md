@@ -6,11 +6,13 @@ The classic Blip Wukong returns with his gold circlet, red scarf, staff and blue
 
 *The Wukong mascot after clicking Blip. The options cloud stays closed on launch.*
 
-![Blip eases to the edge and turns back, with a delayed scarf swing](docs/blip-motion.gif)
+![The Banana ink tool inside Blip’s cloud above Wukong](docs/blip-cloud-draw.png)
+
+*Draw expands the same bubble; All tools returns to the compact menu.*
 
 Gold stitching, a jade clasp, staff rings and cloud highlights retain the original Wukong silhouette. Blip accelerates and brakes instead of snapping direction; the scarf follows a fraction later. The banana stays visible and lifts when he draws.
 
-[Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [See the cloud design](docs/design.md)
+[Windows alpha build artifacts](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) · [Watch Blip roam](docs/blip-motion.gif) · [Design notes](docs/design.md)
 
 | Room | Try it |
 | --- | --- |
@@ -48,7 +50,7 @@ python -m blip_next.app
 
 ## Release checks
 
-Alpha.6 keeps all tools inside the mascot’s cloud. It includes the Alpha.5 fixes for a stuck Ask panel after an interrupted provider response and heavy-sketch lag. Automated checks cover 100,000 simulated movement frames, the 32,000-point sketch limit, provider response limits, and Windows packaged startup/shutdown. The [Actions run](https://github.com/TahashiburRahman/blip/actions/workflows/alpha.yml?query=branch%3Aredesign%2Fblip-2) shows the result for each build. Automated Windows runners do not replace hands-on Windows 10/11 testing.
+Alpha.6 keeps all tools inside the mascot’s cloud. It includes the Alpha.5 fixes for a stuck Ask panel after an interrupted provider response and heavy-sketch lag. Automated checks cover 100,000 simulated movement frames, the 32,000-point sketch limit, provider response limits, and Windows packaged startup/shutdown. The [Actions run](https://github.com/TahashiburRahman/blip/actions/runs/49461980944) shows the result for each build. Automated Windows runners do not replace hands-on Windows 10/11 testing.
 
 
 
