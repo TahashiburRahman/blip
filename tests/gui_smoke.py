@@ -210,6 +210,18 @@ def run():
         time.sleep(0.01)
     assert not app.draw_phase and len(app.paths) == 2
     assert len(app.paper.find_withtag("ink")) == 2
+    from blip_next.cloud_ui import Pill
+
+    buttons = [
+        w
+        for frame in app.content.winfo_children()
+        for w in frame.winfo_children()
+        if isinstance(w, Pill)
+    ]
+    assert len(buttons) == 4
+    assert all(b.winfo_height() >= b.winfo_reqheight() for b in buttons), [
+        (b.cget("text"), b.winfo_height(), b.winfo_reqheight()) for b in buttons
+    ]
     if len(sys.argv) > 1:
         capture_cloud(app, Path(sys.argv[1]))
 

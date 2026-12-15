@@ -2,6 +2,7 @@
 
 import sys
 import tkinter as tk
+from math import cos, pi, sin
 from tkinter import font as tkfont
 
 PAPER, INK, MUTED = "#fff9eb", "#27203a", "#544763"
@@ -13,33 +14,20 @@ FONT = "Segoe UI" if sys.platform == "win32" else "TkDefaultFont"
 
 def capsule(canvas, x1, y1, x2, y2, radius, **options):
     radius = max(0, min(radius, (x2 - x1) / 2, (y2 - y1) / 2))
-    coords = (
-        x1 + radius,
-        y1,
-        x2 - radius,
-        y1,
-        x2,
-        y1,
-        x2,
-        y1 + radius,
-        x2,
-        y2 - radius,
-        x2,
-        y2,
-        x2 - radius,
-        y2,
-        x1 + radius,
-        y2,
-        x1,
-        y2,
-        x1,
-        y2 - radius,
-        x1,
-        y1 + radius,
-        x1,
-        y1,
+    arcs = (
+        (x2 - radius, y1 + radius, -pi / 2),
+        (x2 - radius, y2 - radius, 0),
+        (x1 + radius, y2 - radius, pi / 2),
+        (x1 + radius, y1 + radius, pi),
     )
-    return canvas.create_polygon(*coords, smooth=True, splinesteps=16, **options)
+    coords = [
+        value
+        for x, y, start in arcs
+        for step in range(9)
+        for theta in [start + step * pi / 16]
+        for value in (x + radius * cos(theta), y + radius * sin(theta))
+    ]
+    return canvas.create_polygon(*coords, **options)
 
 
 class Pill(tk.Canvas):

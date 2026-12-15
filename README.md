@@ -2,7 +2,7 @@
 
 Wukong roams your desktop with a banana. His tools live in one cloud bubble, not a separate window.
 
-**[↓ Download Blip 2.0 Remastered for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.0/Blip-2.0.0-Remastered-Windows-x64.zip)**
+**[↓ Download Blip 2.0 Remastered for Windows 10/11 x64](https://github.com/TahashiburRahman/blip/releases/download/v2.0.1/Blip-2.0.1-Remastered-Windows-x64.zip)**
 
 Free, unsigned Windows build. No account needed to download or run Blip.
 

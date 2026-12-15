@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 Remastered
+
+- Keep Sketch controls full-sized when the result note wraps.
+- Use rounder action buttons and more distinct cloud side lobes.
+
 ## 2.0.0 Remastered
 
 - Darker, larger text, rounded controls and a scalloped cloud. Blip keeps roaming with the cloud open while its controls stay put.

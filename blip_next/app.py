@@ -26,7 +26,7 @@ from .native import ShapeAdapter
 from .sketch import MANUAL_INK, REMIX_INK, embellish
 from .tray import start_windows_tray
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 BG = PANEL = PAPER
 GOLD, JADE, LILAC = "#85592a", "#375d54", "#72499e"
 MENU_SIZE = (304, 186)
@@ -341,6 +341,9 @@ class App:
             )
         ]
         outline += [
+            (width - 4, bottom * 0.46),
+            (width - 16, bottom * 0.62),
+            (width - 4, bottom * 0.75),
             (width - 5, bottom - 27),
             (width - 16, bottom - 13),
             (width - 35, bottom - 3),
@@ -352,8 +355,14 @@ class App:
             (29, bottom - 4),
             (13, bottom - 13),
             (5, bottom - 30),
+            (5, bottom * 0.75),
+            (17, bottom * 0.59),
+            (5, bottom * 0.46),
             (4, 79),
         ]
+        if self.detail is None:
+            side_y = {bottom * fraction for fraction in (0.46, 0.59, 0.62, 0.75)}
+            outline = [point for point in outline if point[1] not in side_y]
         self.paint_outline(outline)
 
     def fit_detail(self):
@@ -648,6 +657,7 @@ class App:
             self.remix_round,
         )
         self.remix_note.set(f"Blip added: {title}. Your ink stays as drawn.")
+        self.fit_detail()
         self.remix_round += 1
         self.remix_batch = len(self.paths)
         self.draw_phase = 1
@@ -694,6 +704,7 @@ class App:
         self.remix_batch = None
         self.manual_stroke = None
         self.remix_note.set("Draw a shape. Blip will add a flourish.")
+        self.fit_detail()
         self.redraw_sketch()
 
     def room_ask(self):
