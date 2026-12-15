@@ -57,6 +57,7 @@ def stress_drawing(root, app):
 
     app.open_room("Draw")
     root.update()
+    app.clear_draw()
     elapsed_start = time.monotonic()
     for stroke in range(64):
         app.ink_start(SimpleNamespace(x=5, y=12))
